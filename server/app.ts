@@ -1,5 +1,4 @@
 import express from 'express';
-import { extractText } from 'unpdf';
 import {
   CBSL_PORTAL_URL,
   extractLatestReportPdfUrl,
@@ -7,16 +6,13 @@ import {
   parseCbslReportText,
 } from '../src/utils/cbslParser.ts';
 import type { CbslSyncResponse } from '../src/utils/cbslParser.ts';
-import { isPostgresConfigured } from '../src/db/index.ts';
+import { getMissingPostgresEnvVars, isPostgresConfigured } from '../src/db/index.ts';
 import {
+  DatabaseClientError,
   getOrCreateFirebaseUser,
   loadDatabaseFromPostgres,
   saveDatabaseToPostgres,
 } from '../src/db/repository.ts';
-import {
-  requireAuth as requireFirebaseAuth,
-  type AuthRequest as FirebaseAuthRequest,
-} from '../src/middleware/auth.ts';
 import { LankaGoviLocalStore, StoreError, type DatabaseSchema } from './localStore.ts';
 
 const CACHE_TTL_MS = 30 * 60 * 1000;
@@ -52,7 +48,7 @@ function checkAuthRateLimit(ip: string): boolean {
 }
 
 function handleRouteError(res: express.Response, err: unknown): void {
-  if (err instanceof StoreError) {
+  if (err instanceof StoreError || err instanceof DatabaseClientError) {
     res.status(err.status).json({ error: err.message });
     return;
   }
@@ -138,6 +134,7 @@ async function fetchLiveCbslPrices(): Promise<CbslSyncResponse> {
   }
 
   const pdfBytes = await safeFetchCbslBytes(pdfUrl, MAX_PDF_BYTES);
+  const { extractText } = await import('unpdf');
   const { text } = await extractText(pdfBytes, { mergePages: true });
   const parsed = parseCbslReportText(text, pdfUrl);
 
@@ -163,6 +160,9 @@ export function createLankaGoviApp(): express.Express {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '2mb' }));
 
+  const isServerless = Boolean(
+    process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY
+  );
   const usePostgres = isPostgresConfigured();
   let hydrated = !usePostgres;
   let hydratingPromise: Promise<void> | null = null;
@@ -184,11 +184,18 @@ export function createLankaGoviApp(): express.Express {
   };
 
   const store = new LankaGoviLocalStore({
-    skipFilePersistence: usePostgres,
+    skipFilePersistence: usePostgres || isServerless,
     onCommit: usePostgres ? schedulePersist : undefined,
   });
 
   const ensureHydrated = async (): Promise<void> => {
+    if (isServerless && !usePostgres) {
+      const missing = getMissingPostgresEnvVars();
+      throw new DatabaseClientError(
+        503,
+        `Database is not configured on this server. Add ${missing.join(', ')} in your deployment environment variables and redeploy.`
+      );
+    }
     if (hydrated || !usePostgres) return;
     if (!hydratingPromise) {
       hydratingPromise = loadDatabaseFromPostgres()
@@ -241,15 +248,26 @@ export function createLankaGoviApp(): express.Express {
   });
 
   // Firebase Auth ID token sync endpoint (Cloud SQL PostgreSQL)
-  app.get('/api/firebase-session', requireFirebaseAuth, async (req: FirebaseAuthRequest, res) => {
+  app.get('/api/firebase-session', async (req, res) => {
     if (!usePostgres) {
       res.status(503).json({ error: 'PostgreSQL is not configured on this server.' });
       return;
     }
     try {
-      const uid = req.user!.uid;
-      const email = req.user!.email ?? '';
-      const user = await getOrCreateFirebaseUser(uid, email);
+      const { requireAuth: requireFirebaseAuth } = await import('../src/middleware/auth.ts');
+      await new Promise<void>((resolve, reject) => {
+        requireFirebaseAuth(req as never, res, (err?: unknown) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+      if (res.headersSent) return;
+      const decoded = (req as { user?: { uid?: string; email?: string } }).user;
+      if (!decoded?.uid) {
+        res.status(401).json({ error: 'Unauthorized: Invalid token' });
+        return;
+      }
+      const user = await getOrCreateFirebaseUser(decoded.uid, decoded.email ?? '');
       res.json({ ok: true, uid: user.uid, email: user.email, role: user.role });
     } catch (err) {
       handleRouteError(res, err);
@@ -607,6 +625,17 @@ export function createLankaGoviApp(): express.Express {
       } satisfies CbslSyncResponse);
     }
   });
+
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction
+    ) => {
+      handleRouteError(res, err);
+    }
+  );
 
   return app;
 }

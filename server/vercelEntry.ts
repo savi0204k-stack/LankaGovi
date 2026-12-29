@@ -1,4 +1,4 @@
-import { createLankaGoviApp } from '../server/app.ts';
+import { createLankaGoviApp } from './app.ts';
 
 const app = createLankaGoviApp();
 

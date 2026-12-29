@@ -1,4 +1,68 @@
 import { eq } from 'drizzle-orm';
+
+export class DatabaseClientError extends Error {
+  status: number;
+  constructor(status: number, message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.status = status;
+  }
+}
+
+function extractPgErrorCode(err: unknown): string {
+  if (!err || typeof err !== 'object') return '';
+  const obj = err as { code?: unknown; cause?: unknown };
+  if (typeof obj.code === 'string' && obj.code) return obj.code;
+  if (obj.cause && typeof obj.cause === 'object') {
+    const causeCode = (obj.cause as { code?: unknown }).code;
+    if (typeof causeCode === 'string' && causeCode) return causeCode;
+  }
+  return '';
+}
+
+function toSafeDatabaseError(error: unknown, fallback: string): DatabaseClientError {
+  const code = extractPgErrorCode(error);
+  if (code === '42P01') {
+    return new DatabaseClientError(
+      503,
+      'Database tables are not set up yet. Run supabase/schema.sql in the Supabase SQL Editor and try again.',
+      { cause: error }
+    );
+  }
+  if (code === '28P01' || code === '28000') {
+    return new DatabaseClientError(
+      503,
+      'Database authentication failed. Verify SQL_USER and SQL_PASSWORD in your server environment variables.',
+      { cause: error }
+    );
+  }
+  if (
+    code === 'SELF_SIGNED_CERT_IN_CHAIN' ||
+    code === 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY' ||
+    code === 'DEPTH_ZERO_SELF_SIGNED_CERT' ||
+    code === 'ERR_TLS_CERT_ALTNAME_INVALID'
+  ) {
+    return new DatabaseClientError(
+      503,
+      'Database TLS certificate could not be verified. Set SQL_SSL_CA to your Supabase CA certificate in server environment variables.',
+      { cause: error }
+    );
+  }
+  if (
+    code === 'ECONNREFUSED' ||
+    code === 'ETIMEDOUT' ||
+    code === 'ENOTFOUND' ||
+    code === 'ECONNRESET' ||
+    code === '57P01'
+  ) {
+    return new DatabaseClientError(
+      503,
+      'Could not reach the database server. Verify SQL_HOST and SQL_PORT in your server environment variables.',
+      { cause: error }
+    );
+  }
+  return new DatabaseClientError(500, fallback, { cause: error });
+}
+
 import type {
   AccountStatus,
   CollectionStatus,
@@ -75,7 +139,7 @@ export async function getOrCreateFirebaseUser(uid: string, email: string) {
     return result[0];
   } catch (error) {
     console.error('Database user upsert failed:', error);
-    throw new Error('Database query failed. Please try again later.', { cause: error });
+    throw toSafeDatabaseError(error, 'Database query failed. Please try again later.');
   }
 }
 
@@ -315,7 +379,7 @@ export async function loadDatabaseFromPostgres(): Promise<DatabaseSchema | null>
     };
   } catch (error) {
     console.error('Failed to load LankaGovi state from PostgreSQL:', error);
-    throw new Error('Database read failed. Please try again later.', { cause: error });
+    throw toSafeDatabaseError(error, 'Database read failed. Please try again later.');
   }
 }
 
@@ -682,6 +746,6 @@ export async function saveDatabaseToPostgres(snapshot: DatabaseSchema): Promise<
     });
   } catch (error) {
     console.error('Failed to persist LankaGovi state to PostgreSQL:', error);
-    throw new Error('Database write failed. Please try again later.', { cause: error });
+    throw toSafeDatabaseError(error, 'Database write failed. Please try again later.');
   }
 }
