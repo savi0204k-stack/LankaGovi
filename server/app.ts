@@ -9,7 +9,6 @@ import type { CbslSyncResponse } from '../src/utils/cbslParser.ts';
 import { getMissingPostgresEnvVars, isPostgresConfigured } from '../src/db/index.ts';
 import {
   DatabaseClientError,
-  getOrCreateFirebaseUser,
   loadDatabaseFromPostgres,
   saveDatabaseToPostgres,
 } from '../src/db/repository.ts';
@@ -244,35 +243,14 @@ export function createLankaGoviApp(): express.Express {
   };
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true });
+    res.json({
+      ok: true,
+      mode: usePostgres ? 'postgres' : isServerless ? 'unconfigured' : 'local',
+      missingEnv: usePostgres ? [] : getMissingPostgresEnvVars(),
+    });
   });
 
-  // Firebase Auth ID token sync endpoint (Cloud SQL PostgreSQL)
-  app.get('/api/firebase-session', async (req, res) => {
-    if (!usePostgres) {
-      res.status(503).json({ error: 'PostgreSQL is not configured on this server.' });
-      return;
-    }
-    try {
-      const { requireAuth: requireFirebaseAuth } = await import('../src/middleware/auth.ts');
-      await new Promise<void>((resolve, reject) => {
-        requireFirebaseAuth(req as never, res, (err?: unknown) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
-      if (res.headersSent) return;
-      const decoded = (req as { user?: { uid?: string; email?: string } }).user;
-      if (!decoded?.uid) {
-        res.status(401).json({ error: 'Unauthorized: Invalid token' });
-        return;
-      }
-      const user = await getOrCreateFirebaseUser(decoded.uid, decoded.email ?? '');
-      res.json({ ok: true, uid: user.uid, email: user.email, role: user.role });
-    } catch (err) {
-      handleRouteError(res, err);
-    }
-  });
+
 
   // Public Auth & Bootstrap Routes
   app.get('/api/auth/bootstrap-status', requireDbReady, (_req, res) => {
