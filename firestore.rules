@@ -1,0 +1,703 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Global Default-Deny Safety Net
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Reusable Primitives & Hardened Helpers
+    // ===============================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isPhoneVerified() {
+      return isSignedIn() &&
+        ('phone_number' in request.auth.token) &&
+        request.auth.token.phone_number is string &&
+        request.auth.token.phone_number.size() >= 8;
+    }
+
+    function isVerifiedUser() {
+      return isEmailVerified() || isPhoneVerified();
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isBootstrapAdmin() {
+      return isEmailVerified() && request.auth.token.email == 'savi0204k@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isEmailVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isApprovedUser() {
+      return isVerifiedUser() && (
+        isAdmin() || (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved'
+        )
+      );
+    }
+
+    function isApprovedTrader() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'trader' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved';
+    }
+
+    // ===============================================================
+    // Entity Validation Blueprints (No existing() or diff() inside!)
+    // ===============================================================
+    function isValidAdminMarker(data, uid) {
+      return data.keys().hasAll(['uid', 'grantedAt', 'grantedBy']) &&
+        data.keys().hasOnly(['uid', 'grantedAt', 'grantedBy']) &&
+        data.uid == uid &&
+        isValidId(data.uid) &&
+        data.grantedAt is timestamp &&
+        data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'name', 'role', 'region', 'marketId', 'status', 'joinedDate', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'name', 'role', 'region', 'marketId', 'status', 'assignedTraderId', 'assignedTraderName', 'joinedDate', 'createdAt', 'updatedAt']) &&
+        data.uid == uid &&
+        isValidId(data.uid) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.role in ['collector', 'trader', 'admin'] &&
+        data.region is string && data.region.size() <= 100 &&
+        isValidId(data.marketId) && data.marketId.size() <= 80 &&
+        data.status in ['approved', 'pending', 'suspended'] &&
+        isOptionalString(data, 'assignedTraderId', 128) &&
+        isOptionalString(data, 'assignedTraderName', 80) &&
+        isValidDateStr(data.joinedDate) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'phone', 'createdAt', 'updatedAt']) &&
+        data.uid == uid &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 32 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTraderDirectory(data, traderId) {
+      return data.keys().hasAll(['traderId', 'traderName', 'businessName', 'stallNumber', 'marketId', 'settlementType', 'commissionPercent', 'agreedTransportFee', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['traderId', 'traderName', 'businessName', 'stallNumber', 'marketId', 'settlementType', 'commissionPercent', 'agreedTransportFee', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.traderId == traderId &&
+        isValidId(data.traderId) &&
+        data.traderName is string && data.traderName.size() >= 1 && data.traderName.size() <= 80 &&
+        data.businessName is string && data.businessName.size() <= 100 &&
+        data.stallNumber is string && data.stallNumber.size() <= 32 &&
+        isValidId(data.marketId) && data.marketId.size() <= 80 &&
+        data.settlementType in ['commission', 'agreed_price', 'negotiated'] &&
+        data.commissionPercent is number && data.commissionPercent >= 0 && data.commissionPercent <= 50 &&
+        data.agreedTransportFee is number && data.agreedTransportFee >= 0 && data.agreedTransportFee <= 500000 &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCollectorLink(data, collectorId) {
+      return data.keys().hasAll(['collectorId', 'collectorArea', 'traderId', 'traderName', 'businessName', 'stallNumber', 'marketId', 'phone', 'settlementType', 'commissionPercent', 'agreedTransportFee', 'updatedAt']) &&
+        data.keys().hasOnly(['collectorId', 'collectorArea', 'traderId', 'traderName', 'businessName', 'stallNumber', 'marketId', 'phone', 'settlementType', 'commissionPercent', 'agreedTransportFee', 'updatedAt']) &&
+        data.collectorId == collectorId &&
+        isValidId(data.collectorId) &&
+        data.collectorArea is string && data.collectorArea.size() <= 100 &&
+        isValidId(data.traderId) &&
+        data.traderName is string && data.traderName.size() <= 80 &&
+        data.businessName is string && data.businessName.size() <= 100 &&
+        data.stallNumber is string && data.stallNumber.size() <= 32 &&
+        isValidId(data.marketId) && data.marketId.size() <= 80 &&
+        data.phone is string && data.phone.size() <= 32 &&
+        data.settlementType in ['commission', 'agreed_price', 'negotiated'] &&
+        data.commissionPercent is number && data.commissionPercent >= 0 && data.commissionPercent <= 50 &&
+        data.agreedTransportFee is number && data.agreedTransportFee >= 0 && data.agreedTransportFee <= 500000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMarket(data, marketId) {
+      return data.keys().hasAll(['id', 'name', 'district', 'isOpen', 'operatingHours', 'statusNote', 'verifiedDate', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'district', 'isOpen', 'operatingHours', 'statusNote', 'verifiedDate', 'updatedAt']) &&
+        data.id == marketId &&
+        isValidId(data.id) && data.id.size() <= 80 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.district is string && data.district.size() >= 1 && data.district.size() <= 60 &&
+        data.isOpen is bool &&
+        data.operatingHours is string && data.operatingHours.size() >= 1 && data.operatingHours.size() <= 80 &&
+        data.statusNote is string && data.statusNote.size() <= 160 &&
+        isValidDateStr(data.verifiedDate) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMarketPrice(data, priceId) {
+      return data.keys().hasAll(['id', 'productId', 'marketId', 'wholesalePrice', 'previousWholesale', 'reportDate', 'dataSource', 'history', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'productId', 'marketId', 'wholesalePrice', 'retailPrice', 'previousWholesale', 'reportDate', 'dataSource', 'history', 'updatedAt']) &&
+        data.id == priceId &&
+        isValidId(data.id) &&
+        isValidId(data.productId) && data.productId.size() <= 64 &&
+        isValidId(data.marketId) && data.marketId.size() <= 80 &&
+        data.wholesalePrice is number && data.wholesalePrice >= 1 && data.wholesalePrice <= 50000 &&
+        isOptionalNumber(data, 'retailPrice', 1, 50000) &&
+        data.previousWholesale is number && data.previousWholesale >= 1 && data.previousWholesale <= 50000 &&
+        isValidDateStr(data.reportDate) &&
+        data.dataSource is string && data.dataSource.size() >= 1 && data.dataSource.size() <= 80 &&
+        data.history is list && data.history.size() <= 30 &&
+        (data.history.size() == 0 || data.history[0] is map) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFarmer(data, farmerId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'phone', 'village', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'name', 'phone', 'village', 'notes', 'createdAt', 'updatedAt']) &&
+        data.id == farmerId &&
+        isValidId(data.id) && data.id.size() <= 80 &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.phone is string && data.phone.size() <= 32 &&
+        data.village is string && data.village.size() <= 80 &&
+        isOptionalString(data, 'notes', 300) &&
+        isValidDateStr(data.createdAt) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCollectionEntry(data, collectionId) {
+      return data.keys().hasAll(['id', 'ownerId', 'farmerId', 'productId', 'quantityKg', 'pricePerKg', 'totalAmount', 'collectionDate', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'farmerId', 'productId', 'quantityKg', 'pricePerKg', 'totalAmount', 'collectionDate', 'statementId', 'notes', 'createdAt', 'updatedAt']) &&
+        data.id == collectionId &&
+        isValidId(data.id) && data.id.size() <= 80 &&
+        isValidId(data.ownerId) &&
+        isValidId(data.farmerId) && data.farmerId.size() <= 80 &&
+        isValidId(data.productId) && data.productId.size() <= 64 &&
+        data.quantityKg is number && data.quantityKg > 0 && data.quantityKg <= 100000 &&
+        data.pricePerKg is number && data.pricePerKg > 0 && data.pricePerKg <= 50000 &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 500000000 &&
+        isValidDateStr(data.collectionDate) &&
+        isOptionalString(data, 'statementId', 80) &&
+        isOptionalString(data, 'notes', 300) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStatement(data, statementId) {
+      return data.keys().hasAll(['id', 'statementCode', 'collectorId', 'collectorName', 'collectorArea', 'traderId', 'marketId', 'date', 'status', 'items', 'totalEstimatedValue', 'sentAt', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'statementCode', 'collectorId', 'collectorName', 'collectorArea', 'traderId', 'marketId', 'date', 'status', 'items', 'totalEstimatedValue', 'discrepancyNote', 'damageImages', 'sentAt', 'confirmedAt', 'farmerCount', 'createdAt', 'updatedAt']) &&
+        data.id == statementId &&
+        isValidId(data.id) && data.id.size() <= 80 &&
+        data.statementCode is string && data.statementCode.size() >= 1 && data.statementCode.size() <= 40 &&
+        isValidId(data.collectorId) &&
+        data.collectorName is string && data.collectorName.size() >= 1 && data.collectorName.size() <= 80 &&
+        data.collectorArea is string && data.collectorArea.size() <= 100 &&
+        isValidId(data.traderId) &&
+        isValidId(data.marketId) && data.marketId.size() <= 80 &&
+        isValidDateStr(data.date) &&
+        data.status in ['draft', 'queued_offline', 'sent', 'received', 'confirmed', 'discrepancy'] &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 &&
+        data.items[0] is map &&
+        data.totalEstimatedValue is number && data.totalEstimatedValue >= 0 && data.totalEstimatedValue <= 500000000 &&
+        isOptionalString(data, 'discrepancyNote', 500) &&
+        (!('damageImages' in data) || (
+          data.damageImages is list &&
+          data.damageImages.size() <= 4 &&
+          (data.damageImages.size() == 0 || data.damageImages[0] is map)
+        )) &&
+        data.sentAt is string && data.sentAt.size() >= 1 && data.sentAt.size() <= 32 &&
+        isOptionalString(data, 'confirmedAt', 32) &&
+        isOptionalNumber(data, 'farmerCount', 0, 5000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSale(data, saleId) {
+      return data.keys().hasAll(['id', 'traderId', 'productId', 'date', 'soldKg', 'sellingPricePerKg', 'unsoldKg', 'damagedKg', 'expenses', 'grossSales', 'estimatedCost', 'estimatedProfit', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'traderId', 'statementId', 'productId', 'date', 'soldKg', 'sellingPricePerKg', 'unsoldKg', 'damagedKg', 'expenses', 'grossSales', 'estimatedCost', 'estimatedProfit', 'createdAt', 'updatedAt']) &&
+        data.id == saleId &&
+        isValidId(data.id) && data.id.size() <= 80 &&
+        isValidId(data.traderId) &&
+        isOptionalString(data, 'statementId', 80) &&
+        isValidId(data.productId) && data.productId.size() <= 64 &&
+        isValidDateStr(data.date) &&
+        data.soldKg is number && data.soldKg > 0 && data.soldKg <= 100000 &&
+        data.sellingPricePerKg is number && data.sellingPricePerKg > 0 && data.sellingPricePerKg <= 50000 &&
+        data.unsoldKg is number && data.unsoldKg >= 0 && data.unsoldKg <= 100000 &&
+        data.damagedKg is number && data.damagedKg >= 0 && data.damagedKg <= 100000 &&
+        data.expenses is number && data.expenses >= 0 && data.expenses <= 50000000 &&
+        data.grossSales is number && data.grossSales >= 0 && data.grossSales <= 500000000 &&
+        data.estimatedCost is number && data.estimatedCost >= 0 && data.estimatedCost <= 500000000 &&
+        data.estimatedProfit is number && data.estimatedProfit >= -500000000 && data.estimatedProfit <= 500000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, txId) {
+      return data.keys().hasAll(['id', 'ownerId', 'collectorId', 'traderId', 'direction', 'partyId', 'partyName', 'amount', 'method', 'date', 'reference', 'verified', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'collectorId', 'traderId', 'direction', 'partyId', 'partyName', 'amount', 'method', 'date', 'reference', 'verified', 'note', 'createdAt', 'updatedAt']) &&
+        data.id == txId &&
+        isValidId(data.id) && data.id.size() <= 80 &&
+        isValidId(data.ownerId) &&
+        isValidId(data.collectorId) &&
+        data.traderId is string && data.traderId.size() <= 128 &&
+        data.direction in ['trader_to_collector', 'collector_to_farmer'] &&
+        data.partyId is string && data.partyId.size() >= 1 && data.partyId.size() <= 128 &&
+        data.partyName is string && data.partyName.size() >= 1 && data.partyName.size() <= 100 &&
+        data.amount is number && data.amount > 0 && data.amount <= 500000000 &&
+        data.method in ['cash', 'bank_transfer', 'mobile_pay', 'cheque'] &&
+        isValidDateStr(data.date) &&
+        data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 64 &&
+        data.verified is bool &&
+        isOptionalString(data, 'note', 240) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotice(data, noticeId) {
+      return data.keys().hasAll(['id', 'scope', 'title', 'description', 'effectiveDate', 'publishedDate', 'authorId', 'authorRole', 'authorName', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'scope', 'marketId', 'district', 'title', 'description', 'effectiveDate', 'publishedDate', 'authorId', 'authorRole', 'authorName', 'createdAt']) &&
+        data.id == noticeId &&
+        isValidId(data.id) && data.id.size() <= 80 &&
+        data.scope in ['nationwide', 'district', 'market'] &&
+        isOptionalString(data, 'marketId', 80) &&
+        isOptionalString(data, 'district', 60) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 1000 &&
+        isValidDateStr(data.effectiveDate) &&
+        isValidDateStr(data.publishedDate) &&
+        isValidId(data.authorId) &&
+        data.authorRole in ['trader', 'admin'] &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // /admins/{uid} — Trusted Admin Role Registry
+    // ===============================================================
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isValidAdminMarker(incoming(), uid) &&
+        incoming().grantedAt == request.time &&
+        (
+          (isBootstrapAdmin() && isOwner(uid) && incoming().grantedBy == request.auth.uid) ||
+          (isAdmin() && incoming().grantedBy == request.auth.uid)
+        );
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin() && !isOwner(uid);
+    }
+
+    // ===============================================================
+    // /users/{uid} — Non-PII Profiles (strictly owner or admin)
+    // ===============================================================
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isVerifiedUser() &&
+        isValidUserProfile(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isOwner(uid) &&
+            incoming().status == 'approved' &&
+            (
+              (isBootstrapAdmin() && incoming().role == 'admin') ||
+              (incoming().role in ['collector', 'trader'])
+            )
+          ) ||
+          (isAdmin() && incoming().role in ['collector', 'trader'])
+        );
+      allow update: if isValidId(uid) &&
+        isValidUserProfile(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'region', 'marketId', 'status', 'assignedTraderId', 'assignedTraderName', 'updatedAt'])
+          ) ||
+          (
+            isOwner(uid) &&
+            isVerifiedUser() &&
+            incoming().role == existing().role &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'region', 'marketId', 'assignedTraderId', 'assignedTraderName', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // ===============================================================
+    // /users_private/{uid} — Strict PII Vault (Email & Phone)
+    // ===============================================================
+    match /users_private/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isVerifiedUser() &&
+        isValidUserPrivate(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isOwner(uid) || isAdmin());
+      allow update: if isValidId(uid) &&
+        isVerifiedUser() &&
+        isValidUserPrivate(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isOwner(uid) || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt']);
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // ===============================================================
+    // /traders/{traderId} — Public Stall Directory (No Email/Private PII)
+    // ===============================================================
+    match /traders/{traderId} {
+      allow get: if isValidId(traderId) && isSignedIn() && (existing().isActive == true || isOwner(traderId) || isAdmin());
+      allow list: if isSignedIn() && (existing().isActive == true || existing().traderId == request.auth.uid || isAdmin());
+      allow create: if isValidId(traderId) &&
+        isVerifiedUser() &&
+        isValidTraderDirectory(incoming(), traderId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ((isOwner(traderId) && isApprovedTrader()) || isAdmin());
+      allow update: if isValidId(traderId) &&
+        isVerifiedUser() &&
+        isValidTraderDirectory(incoming(), traderId) &&
+        incoming().traderId == existing().traderId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        ((isOwner(traderId) && isApprovedTrader()) || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'traderName', 'businessName', 'stallNumber', 'marketId',
+          'settlementType', 'commissionPercent', 'agreedTransportFee', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(traderId) && isAdmin();
+    }
+
+    // ===============================================================
+    // /collector_links/{collectorId} — Collector's Saved Trader & Area
+    // ===============================================================
+    match /collector_links/{collectorId} {
+      allow get: if isValidId(collectorId) && (isOwner(collectorId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(collectorId) &&
+        isApprovedUser() &&
+        isValidCollectorLink(incoming(), collectorId) &&
+        incoming().updatedAt == request.time &&
+        (isOwner(collectorId) || isAdmin());
+      allow update: if isValidId(collectorId) &&
+        isApprovedUser() &&
+        isValidCollectorLink(incoming(), collectorId) &&
+        incoming().collectorId == existing().collectorId &&
+        incoming().updatedAt == request.time &&
+        (isOwner(collectorId) || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'collectorArea', 'traderId', 'traderName', 'businessName', 'stallNumber',
+          'marketId', 'phone', 'settlementType', 'commissionPercent', 'agreedTransportFee', 'updatedAt'
+        ]);
+      allow delete: if isValidId(collectorId) && (isOwner(collectorId) || isAdmin());
+    }
+
+    // ===============================================================
+    // /markets/{marketId} — Economic Centres (Admin Write, Signed-In Read)
+    // ===============================================================
+    match /markets/{marketId} {
+      allow get: if isValidId(marketId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(marketId) &&
+        isAdmin() &&
+        isValidMarket(incoming(), marketId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(marketId) &&
+        isAdmin() &&
+        isValidMarket(incoming(), marketId) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'district', 'isOpen', 'operatingHours', 'statusNote', 'verifiedDate', 'updatedAt']);
+      allow delete: if isValidId(marketId) && isAdmin();
+    }
+
+    // ===============================================================
+    // /market_prices/{priceId} — Official CBSL & Admin Prices
+    // ===============================================================
+    match /market_prices/{priceId} {
+      allow get: if isValidId(priceId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(priceId) &&
+        isAdmin() &&
+        isValidMarketPrice(incoming(), priceId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(priceId) &&
+        isAdmin() &&
+        isValidMarketPrice(incoming(), priceId) &&
+        incoming().id == existing().id &&
+        incoming().productId == existing().productId &&
+        incoming().marketId == existing().marketId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['wholesalePrice', 'retailPrice', 'previousWholesale', 'reportDate', 'dataSource', 'history', 'updatedAt']);
+      allow delete: if isValidId(priceId) && isAdmin();
+    }
+
+    // ===============================================================
+    // /farmers/{farmerId} — Private Collector Farmer Records
+    // ===============================================================
+    match /farmers/{farmerId} {
+      allow get: if isValidId(farmerId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(farmerId) &&
+        isApprovedUser() &&
+        isValidFarmer(incoming(), farmerId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(farmerId) &&
+        isApprovedUser() &&
+        isValidFarmer(incoming(), farmerId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'village', 'notes', 'updatedAt']);
+      allow delete: if isValidId(farmerId) && isApprovedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // ===============================================================
+    // /collections/{collectionId} — Private Collector Pickups
+    // ===============================================================
+    match /collections/{collectionId} {
+      allow get: if isValidId(collectionId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(collectionId) &&
+        isApprovedUser() &&
+        isValidCollectionEntry(incoming(), collectionId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(collectionId) &&
+        isApprovedUser() &&
+        isValidCollectionEntry(incoming(), collectionId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['statementId', 'quantityKg', 'pricePerKg', 'totalAmount', 'notes', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().quantityKg == existing().quantityKg &&
+            incoming().pricePerKg == existing().pricePerKg &&
+            incoming().totalAmount == existing().totalAmount &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['statementId', 'notes', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(collectionId) && isAdmin();
+    }
+
+    // ===============================================================
+    // /statements/{statementId} — Shared Collector <-> Assigned Trader
+    // ===============================================================
+    match /statements/{statementId} {
+      allow get: if isValidId(statementId) && isSignedIn() && (
+        existing().collectorId == request.auth.uid ||
+        existing().traderId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().collectorId == request.auth.uid ||
+        existing().traderId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(statementId) &&
+        isApprovedUser() &&
+        isValidStatement(incoming(), statementId) &&
+        incoming().collectorId == request.auth.uid &&
+        incoming().status in ['queued_offline', 'sent'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(statementId) &&
+        isApprovedUser() &&
+        isValidStatement(incoming(), statementId) &&
+        incoming().id == existing().id &&
+        incoming().collectorId == existing().collectorId &&
+        incoming().traderId == existing().traderId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().collectorId == request.auth.uid &&
+            existing().status == 'queued_offline' &&
+            incoming().status == 'sent' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'sentAt', 'updatedAt'])
+          ) ||
+          (
+            existing().traderId == request.auth.uid &&
+            incoming().status in ['sent', 'received', 'confirmed', 'discrepancy'] &&
+            (existing().status != 'confirmed' || incoming().status == 'confirmed') &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'items', 'discrepancyNote', 'damageImages', 'confirmedAt', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(statementId) && isAdmin();
+    }
+
+    // ===============================================================
+    // /sales/{saleId} — Private Trader Sales Logs
+    // ===============================================================
+    match /sales/{saleId} {
+      allow get: if isValidId(saleId) && isSignedIn() && (existing().traderId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().traderId == request.auth.uid || isAdmin());
+      allow create: if isValidId(saleId) &&
+        isApprovedUser() &&
+        isValidSale(incoming(), saleId) &&
+        incoming().traderId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(saleId) &&
+        isApprovedUser() &&
+        isValidSale(incoming(), saleId) &&
+        incoming().id == existing().id &&
+        incoming().traderId == existing().traderId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().traderId == request.auth.uid || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['soldKg', 'sellingPricePerKg', 'unsoldKg', 'damagedKg', 'expenses', 'grossSales', 'estimatedCost', 'estimatedProfit', 'updatedAt']);
+      allow delete: if isValidId(saleId) && isAdmin();
+    }
+
+    // ===============================================================
+    // /transactions/{txId} — Append-Only Financial Ledger
+    // ===============================================================
+    match /transactions/{txId} {
+      allow get: if isValidId(txId) && isSignedIn() && (
+        isAdmin() ||
+        existing().collectorId == request.auth.uid ||
+        (existing().direction == 'trader_to_collector' && existing().traderId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        existing().collectorId == request.auth.uid ||
+        (existing().direction == 'trader_to_collector' && existing().traderId == request.auth.uid)
+      );
+      allow create: if isValidId(txId) &&
+        isApprovedUser() &&
+        isValidTransaction(incoming(), txId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          !(incoming().method in ['bank_transfer', 'mobile_pay']) ||
+          incoming().verified == false
+        ) &&
+        (
+          (incoming().direction == 'collector_to_farmer' && incoming().collectorId == request.auth.uid) ||
+          (incoming().direction == 'trader_to_collector' && (
+            incoming().collectorId == request.auth.uid ||
+            incoming().traderId == request.auth.uid
+          ))
+        );
+      allow update: if isValidId(txId) &&
+        isApprovedUser() &&
+        isValidTransaction(incoming(), txId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().collectorId == existing().collectorId &&
+        incoming().traderId == existing().traderId &&
+        incoming().direction == existing().direction &&
+        incoming().amount == existing().amount &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().verified == false &&
+            incoming().verified == true &&
+            (
+              existing().collectorId == request.auth.uid ||
+              (existing().direction == 'trader_to_collector' && existing().traderId == request.auth.uid)
+            ) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['verified', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(txId) && isAdmin();
+    }
+
+    // ===============================================================
+    // /notices/{noticeId} — Market Notices & Operational Announcements
+    // ===============================================================
+    match /notices/{noticeId} {
+      allow get: if isValidId(noticeId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(noticeId) &&
+        isValidNotice(incoming(), noticeId) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (incoming().scope != 'market' || ('marketId' in incoming() && incoming().marketId is string && incoming().marketId.size() >= 1)) &&
+        (
+          (isAdmin() && incoming().authorRole == 'admin') ||
+          (isApprovedTrader() && incoming().authorRole == 'trader' && incoming().scope == 'market')
+        );
+      allow update: if isValidId(noticeId) &&
+        isValidNotice(incoming(), noticeId) &&
+        incoming().id == existing().id &&
+        incoming().authorId == existing().authorId &&
+        incoming().authorRole == existing().authorRole &&
+        incoming().createdAt == existing().createdAt &&
+        (isAdmin() || (isApprovedTrader() && existing().authorId == request.auth.uid)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'effectiveDate']);
+      allow delete: if isValidId(noticeId) && (isAdmin() || existing().authorId == request.auth.uid);
+    }
+  }
+}

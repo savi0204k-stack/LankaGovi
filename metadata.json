@@ -1,0 +1,6 @@
+{
+  "name": "LankaGovi",
+  "description": "Smart vegetable and fruit trading management system for Sri Lankan collectors, wholesale traders, and economic centres.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

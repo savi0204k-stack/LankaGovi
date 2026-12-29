@@ -1,0 +1,302 @@
+{
+  "entities": {
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted administrator membership marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedAt": { "type": "string", "format": "date-time" },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["uid", "grantedAt", "grantedBy"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Non-PII account profile and role assignment for a LankaGovi user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["collector", "trader", "admin"] },
+        "region": { "type": "string", "maxLength": 100 },
+        "marketId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["approved", "pending", "suspended"] },
+        "assignedTraderId": { "type": "string", "maxLength": 128 },
+        "assignedTraderName": { "type": "string", "maxLength": 80 },
+        "joinedDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "role", "region", "marketId", "status", "joinedDate", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Strictly isolated PII vault containing a user's email and phone number.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "phone", "createdAt", "updatedAt"]
+    },
+    "TraderDirectoryEntry": {
+      "title": "TraderDirectoryEntry",
+      "description": "Public stall directory entry for wholesale traders without personal email.",
+      "type": "object",
+      "properties": {
+        "traderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "traderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "businessName": { "type": "string", "maxLength": 100 },
+        "stallNumber": { "type": "string", "maxLength": 32 },
+        "marketId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "settlementType": { "type": "string", "enum": ["commission", "agreed_price", "negotiated"] },
+        "commissionPercent": { "type": "number" },
+        "agreedTransportFee": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["traderId", "traderName", "businessName", "stallNumber", "marketId", "settlementType", "commissionPercent", "agreedTransportFee", "isActive", "createdAt", "updatedAt"]
+    },
+    "CollectorLink": {
+      "title": "CollectorLink",
+      "description": "Collector's saved route area and regular wholesale trader link.",
+      "type": "object",
+      "properties": {
+        "collectorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "collectorArea": { "type": "string", "maxLength": 100 },
+        "traderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "traderName": { "type": "string", "maxLength": 80 },
+        "businessName": { "type": "string", "maxLength": 100 },
+        "stallNumber": { "type": "string", "maxLength": 32 },
+        "marketId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "maxLength": 32 },
+        "settlementType": { "type": "string", "enum": ["commission", "agreed_price", "negotiated"] },
+        "commissionPercent": { "type": "number" },
+        "agreedTransportFee": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["collectorId", "collectorArea", "traderId", "traderName", "businessName", "stallNumber", "marketId", "phone", "settlementType", "commissionPercent", "agreedTransportFee", "updatedAt"]
+    },
+    "Market": {
+      "title": "Market",
+      "description": "Sri Lankan wholesale market / Dedicated Economic Centre.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "district": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "isOpen": { "type": "boolean" },
+        "operatingHours": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "statusNote": { "type": "string", "maxLength": 160 },
+        "verifiedDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "district", "isOpen", "operatingHours", "statusNote", "verifiedDate", "updatedAt"]
+    },
+    "MarketPrice": {
+      "title": "MarketPrice",
+      "description": "Official CBSL or admin-entered wholesale/retail produce price record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "marketId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "wholesalePrice": { "type": "number" },
+        "retailPrice": { "type": "number" },
+        "previousWholesale": { "type": "number" },
+        "reportDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "dataSource": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "history": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "marketId", "wholesalePrice", "previousWholesale", "reportDate", "dataSource", "history", "updatedAt"]
+    },
+    "Farmer": {
+      "title": "Farmer",
+      "description": "Farmer contact owned exclusively by a single collector.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "village": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "phone", "village", "createdAt", "updatedAt"]
+    },
+    "CollectionEntry": {
+      "title": "CollectionEntry",
+      "description": "Individual farm pickup record belonging strictly to one collector.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "farmerId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "quantityKg": { "type": "number" },
+        "pricePerKg": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "collectionDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "statementId": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "farmerId", "productId", "quantityKg", "pricePerKg", "totalAmount", "collectionDate", "createdAt", "updatedAt"]
+    },
+    "CollectionStatement": {
+      "title": "CollectionStatement",
+      "description": "Final daily collection dispatch shared between a collector and their assigned trader.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "statementCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "collectorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "collectorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "collectorArea": { "type": "string", "maxLength": 100 },
+        "traderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "marketId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["draft", "queued_offline", "sent", "received", "confirmed", "discrepancy"] },
+        "items": { "type": "array" },
+        "totalEstimatedValue": { "type": "number" },
+        "discrepancyNote": { "type": "string", "maxLength": 500 },
+        "damageImages": { "type": "array" },
+        "sentAt": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "confirmedAt": { "type": "string", "maxLength": 32 },
+        "farmerCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "statementCode", "collectorId", "collectorName", "collectorArea", "traderId", "marketId", "date", "status", "items", "totalEstimatedValue", "sentAt", "createdAt", "updatedAt"]
+    },
+    "TraderSale": {
+      "title": "TraderSale",
+      "description": "Wholesale sale log entry owned exclusively by a trader.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "traderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "statementId": { "type": "string", "maxLength": 80 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "soldKg": { "type": "number" },
+        "sellingPricePerKg": { "type": "number" },
+        "unsoldKg": { "type": "number" },
+        "damagedKg": { "type": "number" },
+        "expenses": { "type": "number" },
+        "grossSales": { "type": "number" },
+        "estimatedCost": { "type": "number" },
+        "estimatedProfit": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "traderId", "productId", "date", "soldKg", "sellingPricePerKg", "unsoldKg", "damagedKg", "expenses", "grossSales", "estimatedCost", "estimatedProfit", "createdAt", "updatedAt"]
+    },
+    "LedgerTransaction": {
+      "title": "LedgerTransaction",
+      "description": "Append-only financial payment record between collector/farmer or trader/collector.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "collectorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "traderId": { "type": "string", "maxLength": 128 },
+        "direction": { "type": "string", "enum": ["trader_to_collector", "collector_to_farmer"] },
+        "partyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "partyName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["cash", "bank_transfer", "mobile_pay", "cheque"] },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "reference": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "verified": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "collectorId", "traderId", "direction", "partyId", "partyName", "amount", "method", "date", "reference", "verified", "createdAt", "updatedAt"]
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "Market notice or nationwide LankaGovi operational announcement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scope": { "type": "string", "enum": ["nationwide", "district", "market"] },
+        "marketId": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "effectiveDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "publishedDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorRole": { "type": "string", "enum": ["trader", "admin"] },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "scope", "title", "description", "effectiveDate", "publishedDate", "authorId", "authorRole", "authorName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted admin role registry checked by security rules."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Non-PII user profiles and account approval status."
+    },
+    "/users_private/{uid}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Strictly isolated PII vault (email and phone)."
+    },
+    "/traders/{traderId}": {
+      "schema": { "$ref": "#/entities/TraderDirectoryEntry" },
+      "description": "Wholesale trader stall directory visible to signed-in collectors."
+    },
+    "/collector_links/{collectorId}": {
+      "schema": { "$ref": "#/entities/CollectorLink" },
+      "description": "Collector's route area and regular trader configuration."
+    },
+    "/markets/{marketId}": {
+      "schema": { "$ref": "#/entities/Market" },
+      "description": "Dedicated Economic Centres and wholesale markets."
+    },
+    "/market_prices/{priceId}": {
+      "schema": { "$ref": "#/entities/MarketPrice" },
+      "description": "Official CBSL and admin-maintained daily produce prices."
+    },
+    "/farmers/{farmerId}": {
+      "schema": { "$ref": "#/entities/Farmer" },
+      "description": "Private farmer directory owned by a single collector."
+    },
+    "/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/CollectionEntry" },
+      "description": "Private daily pickup entries owned by a single collector."
+    },
+    "/statements/{statementId}": {
+      "schema": { "$ref": "#/entities/CollectionStatement" },
+      "description": "Final dispatch statements shared between collector and assigned trader."
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/TraderSale" },
+      "description": "Wholesale sales records private to the owning trader."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/LedgerTransaction" },
+      "description": "Append-only ledger transactions with strict participant visibility."
+    },
+    "/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/Notice" },
+      "description": "Operational notices published by admins or approved traders."
+    }
+  }
+}
