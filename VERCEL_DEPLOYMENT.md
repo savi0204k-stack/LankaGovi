@@ -18,10 +18,13 @@
    - **Build Command:** `npm run build`
    - **Output Directory:** `dist`
 3. Under **Environment Variables**, add (server-side only — do **not** prefix with `VITE_`):
-   - `SQL_HOST`
-   - `SQL_USER`
-   - `SQL_PASSWORD`
-   - `SQL_DB_NAME`
+   - `SQL_HOST` *(your Supabase pooler host)*
+   - `SQL_PORT` *(`5432`)*
+   - `SQL_USER` *(your Supabase pooler user)*
+   - `SQL_PASSWORD` *(your Supabase database password — keep private)*
+   - `SQL_DB_NAME` *(`postgres`)*
+   - `SQL_SSL` *(`true`)*
+   - `SQL_SSL_CA` *(optional: Supabase root CA certificate if your host requires a custom CA)*
    - `ADMIN_PASSCODE` *(choose a strong private admin passcode)*
 4. Click **Deploy**.
 
