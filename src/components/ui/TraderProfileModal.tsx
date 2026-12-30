@@ -7,6 +7,7 @@ import type {
 } from '../../types';
 import { Modal } from './Modal';
 import { AvatarPicker } from './UserAvatar';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface TraderProfileModalProps {
   open: boolean;
@@ -35,6 +36,7 @@ export function TraderProfileModal({
   onUploadAvatar,
   onSave,
 }: TraderProfileModalProps) {
+  const { tr } = useLanguage();
   const [selectedTraderId, setSelectedTraderId] = useState(
     registeredTraders.some((rt) => rt.traderId === trader.id) ? trader.id : ''
   );
@@ -101,17 +103,17 @@ export function TraderProfileModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={trader.traderName ? 'Update trader details' : 'Set up regular trader'}
-      subtitle={
+      title={tr(trader.traderName ? 'Update trader details' : 'Set up regular trader')}
+      subtitle={tr(
         showCollectorArea
           ? 'Link a registered LankaGovi trader so your dispatches and settlements sync in real time.'
           : 'Your stall details appear in the LankaGovi directory for collectors to connect with you.'
-      }
+      )}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {!showCollectorArea && onUploadAvatar && (
           <div className="p-3.5 rounded-2xl bg-[#F4F7F4] border border-[#D2DFD5]">
-            <p className="text-xs font-semibold text-[#0B1F14] mb-2">Profile photo</p>
+            <p className="text-xs font-semibold text-[#0B1F14] mb-2">{tr('Profile photo')}</p>
             <AvatarPicker
               name={traderName || trader.traderName || 'Trader'}
               avatarUrl={trader.avatarUrl}
@@ -125,7 +127,7 @@ export function TraderProfileModal({
               htmlFor="setup-registered-trader"
               className="block text-xs font-semibold text-[#0B1F14] mb-1"
             >
-              Link a registered LankaGovi trader
+              {tr('Link a registered LankaGovi trader')}
             </label>
             <select
               id="setup-registered-trader"
@@ -133,7 +135,7 @@ export function TraderProfileModal({
               onChange={(e) => handleSelectRegistered(e.target.value)}
               className="w-full min-h-[44px] px-3 rounded-xl border border-[#0D4A2B]/40 bg-[#E1EEE5]/40 text-sm text-[#0B1F14]"
             >
-              <option value="">Manual entry (unregistered trader)</option>
+              <option value="">{tr('Manual entry (unregistered trader)')}</option>
               {registeredTraders.map((rt) => {
                 const mkt = markets.find((m) => m.id === rt.marketId);
                 return (
@@ -154,7 +156,7 @@ export function TraderProfileModal({
               htmlFor="setup-collector-area"
               className="block text-xs font-semibold text-[#0B1F14] mb-1"
             >
-              Your collection route / area
+              {tr('Your collection route / area')}
             </label>
             <input
               id="setup-collector-area"
@@ -162,7 +164,7 @@ export function TraderProfileModal({
               maxLength={100}
               value={area}
               onChange={(e) => setArea(e.target.value)}
-              placeholder="e.g. Dambulla / Matale"
+              placeholder={tr('e.g. Dambulla / Matale')}
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#BFD0C3] text-sm text-[#0B1F14]"
             />
           </div>
@@ -171,7 +173,7 @@ export function TraderProfileModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label htmlFor="setup-trader-name" className="block text-xs font-semibold text-[#0B1F14] mb-1">
-              Trader full name *
+              {tr('Trader full name *')}
             </label>
             <input
               id="setup-trader-name"
@@ -180,13 +182,13 @@ export function TraderProfileModal({
               maxLength={80}
               value={traderName}
               onChange={(e) => setTraderName(e.target.value)}
-              placeholder="Enter trader name"
+              placeholder={tr('Enter trader name')}
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#BFD0C3] text-sm text-[#0B1F14]"
             />
           </div>
           <div>
             <label htmlFor="setup-trader-phone" className="block text-xs font-semibold text-[#0B1F14] mb-1">
-              Phone number
+              {tr('Phone number')}
             </label>
             <input
               id="setup-trader-phone"
@@ -203,7 +205,7 @@ export function TraderProfileModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label htmlFor="setup-business-name" className="block text-xs font-semibold text-[#0B1F14] mb-1">
-              Business / stall name
+              {tr('Business / stall name')}
             </label>
             <input
               id="setup-business-name"
@@ -211,13 +213,13 @@ export function TraderProfileModal({
               maxLength={100}
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              placeholder="Enter stall or business name"
+              placeholder={tr('Enter stall or business name')}
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#BFD0C3] text-sm text-[#0B1F14]"
             />
           </div>
           <div>
             <label htmlFor="setup-stall-number" className="block text-xs font-semibold text-[#0B1F14] mb-1">
-              Stall number
+              {tr('Stall number')}
             </label>
             <input
               id="setup-stall-number"
@@ -225,7 +227,7 @@ export function TraderProfileModal({
               maxLength={32}
               value={stallNumber}
               onChange={(e) => setStallNumber(e.target.value)}
-              placeholder="e.g. B-14"
+              placeholder={tr('e.g. B-14')}
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#BFD0C3] text-sm text-[#0B1F14]"
             />
           </div>
@@ -233,7 +235,7 @@ export function TraderProfileModal({
 
         <div>
           <label htmlFor="setup-market" className="block text-xs font-semibold text-[#0B1F14] mb-1">
-            Wholesale market
+            {tr('Wholesale market')}
           </label>
           <select
             id="setup-market"
@@ -252,7 +254,7 @@ export function TraderProfileModal({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label htmlFor="setup-settlement" className="block text-xs font-semibold text-[#0B1F14] mb-1">
-              Settlement terms
+              {tr('Settlement terms')}
             </label>
             <select
               id="setup-settlement"
@@ -260,14 +262,14 @@ export function TraderProfileModal({
               onChange={(e) => setSettlementType(e.target.value as SettlementType)}
               className="w-full min-h-[44px] px-3 rounded-xl border border-[#BFD0C3] text-sm text-[#0B1F14] bg-white"
             >
-              <option value="commission">Commission</option>
-              <option value="agreed_price">Agreed price</option>
-              <option value="negotiated">Negotiated</option>
+              <option value="commission">{tr('Commission')}</option>
+              <option value="agreed_price">{tr('Agreed price')}</option>
+              <option value="negotiated">{tr('Negotiated')}</option>
             </select>
           </div>
           <div>
             <label htmlFor="setup-commission" className="block text-xs font-semibold text-[#0B1F14] mb-1">
-              Commission (%)
+              {tr('Commission (%)')}
             </label>
             <input
               id="setup-commission"
@@ -282,7 +284,7 @@ export function TraderProfileModal({
           </div>
           <div>
             <label htmlFor="setup-transport" className="block text-xs font-semibold text-[#0B1F14] mb-1">
-              Transport fee (Rs.)
+              {tr('Transport fee (Rs.)')}
             </label>
             <input
               id="setup-transport"
@@ -302,13 +304,13 @@ export function TraderProfileModal({
             onClick={onClose}
             className="min-h-[46px] px-4 rounded-xl bg-[#E9F0EB] hover:bg-[#D5E1D8] text-sm font-semibold text-[#0B1F14] cursor-pointer"
           >
-            Cancel
+            {tr('Cancel')}
           </button>
           <button
             type="submit"
             className="flex-1 min-h-[46px] px-5 rounded-xl bg-[#0D4A2B] hover:bg-[#09361F] text-white text-sm font-semibold cursor-pointer"
           >
-            Save details
+            {tr('Save details')}
           </button>
         </div>
       </form>

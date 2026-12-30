@@ -16,6 +16,7 @@ import {
 import type { Language, Market, SettlementType } from '../../types';
 import type { RegisterInput, SetupAdminInput } from '../../contexts/AuthContext';
 import { LankaGoviMark } from './LankaGoviLogo';
+import { translatePhrase } from '../../data/uiPhrases';
 
 interface OpeningScreenProps {
   mode: 'loading' | 'signed_out' | 'suspended';
@@ -191,7 +192,7 @@ const COPY: Record<
     identifierLabel: 'கைபேசி எண் அல்லது மின்னஞ்சல்',
     identifierPlaceholder: '077 123 4567',
     passwordLabel: 'PIN / கடவுச்சொல்',
-    pinPasswordPlaceholder: 'PIN அல்லது கடவுச்சொல்லை உள்ளிடவும்',
+    pinPasswordPlaceholder: 'PIN / கடவுச்சொல்',
     signInBtn: 'உள்நுழைக',
     signingIn: 'உள்நுழைகிறது…',
     roleLabel: 'கணக்குப் பிரிவு',
@@ -276,6 +277,7 @@ export function OpeningScreen({
   const [adminPassword, setAdminPassword] = useState('');
 
   const c = COPY[language];
+  const tr = (text: string) => translatePhrase(language, text);
   const visibleError = localError || authError;
 
   const switchTab = (next: 'signin' | 'register' | 'admin_setup') => {
@@ -317,7 +319,7 @@ export function OpeningScreen({
     setLocalError(null);
     if (authBusy) return;
     if (adminPassword.length < 6) {
-      setLocalError('Admin password must be at least 6 characters.');
+      setLocalError(tr('Admin password must be at least 6 characters.'));
       return;
     }
     void onSetupAdmin?.({
@@ -371,7 +373,7 @@ export function OpeningScreen({
       <header className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-8 pt-4 sm:pt-6 flex items-center justify-end">
         <div
           role="group"
-          aria-label="Language"
+          aria-label={tr('Language')}
           className="inline-flex items-center gap-0.5 p-1 bg-white/85 backdrop-blur-sm border border-[#D2DFD5] rounded-xl"
         >
           {LANGUAGES.map((lang) => {
@@ -437,7 +439,7 @@ export function OpeningScreen({
             {mode === 'loading' && (
               <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
                 <Loader2 className="w-7 h-7 animate-spin text-[#0D4A2B]" aria-hidden="true" />
-                <p className="text-sm font-semibold text-[#3F5749]">Connecting to LankaGovi…</p>
+                <p className="text-sm font-semibold text-[#3F5749]">{tr('Connecting to LankaGovi…')}</p>
               </div>
             )}
 
@@ -642,7 +644,7 @@ export function OpeningScreen({
                           autoComplete="name"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
-                          placeholder="Full name"
+                          placeholder={c.nameLabel}
                           className="w-full min-h-[42px] px-3 rounded-xl border border-[#BFD0C3] bg-[#FAFBF9] focus:bg-white focus:border-[#0D4A2B] text-sm"
                         />
                       </div>
@@ -770,9 +772,9 @@ export function OpeningScreen({
                             onChange={(e) => setSettlementType(e.target.value as SettlementType)}
                             className="w-full min-h-[42px] px-3 rounded-xl border border-[#BFD0C3] bg-white text-sm"
                           >
-                            <option value="commission">Commission-based</option>
-                            <option value="agreed_price">Agreed price</option>
-                            <option value="negotiated">Negotiated</option>
+                            <option value="commission">{tr('Commission-based')}</option>
+                            <option value="agreed_price">{tr('Agreed price')}</option>
+                            <option value="negotiated">{tr('Negotiated')}</option>
                           </select>
                         </div>
                       </div>
@@ -844,7 +846,7 @@ export function OpeningScreen({
                     </div>
                     <div>
                       <label htmlFor="adm-pw" className="block text-xs font-semibold text-[#0B1F14] mb-1">
-                        Admin password (min 6 chars)
+                        {tr('Admin password (min 6 chars)')}
                       </label>
                       <input
                         id="adm-pw"
@@ -854,7 +856,7 @@ export function OpeningScreen({
                         maxLength={128}
                         value={adminPassword}
                         onChange={(e) => setAdminPassword(e.target.value)}
-                        placeholder="Choose a strong admin password"
+                        placeholder={tr('Choose a strong admin password')}
                         className="w-full min-h-[42px] px-3 rounded-xl border border-[#BFD0C3] bg-[#FAFBF9] focus:bg-white focus:border-[#0D4A2B] text-sm"
                       />
                     </div>
@@ -909,7 +911,7 @@ export function OpeningScreen({
                   <ShieldAlert className="w-6 h-6" aria-hidden="true" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-[#0B1F14]">Account suspended</h2>
+                  <h2 className="text-xl font-bold text-[#0B1F14]">{tr('Account suspended')}</h2>
                   <p className="text-sm text-[#3F5749] mt-1.5 leading-relaxed">
                     Access for <span className="font-semibold">{userLabel}</span> has been temporarily suspended by a LankaGovi administrator. Contact your market admin to restore access.
                   </p>
@@ -920,7 +922,7 @@ export function OpeningScreen({
                   className="w-full min-h-[46px] px-4 rounded-xl bg-[#E9F0EB] hover:bg-[#D5E1D8] text-sm font-semibold text-[#0B1F14] inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" aria-hidden="true" />
-                  Sign out
+                  {tr('Sign out')}
                 </button>
               </div>
             )}

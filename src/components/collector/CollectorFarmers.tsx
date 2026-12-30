@@ -16,6 +16,7 @@ import {
 } from '../../utils/calculations';
 import { Modal } from '../ui/Modal';
 import { PaymentStatusBadge } from '../ui/StatusText';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface CollectorFarmersProps {
   farmers: Farmer[];
@@ -50,6 +51,7 @@ export function CollectorFarmers({
   onRecordCollectionForFarmer,
   onPayFarmer,
 }: CollectorFarmersProps) {
+  const { tr } = useLanguage();
   const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(farmers[0]?.id ?? null);
   const [formOpen, setFormOpen] = useState(false);
@@ -114,7 +116,7 @@ export function CollectorFarmers({
   const handleSaveFarmer = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setFormError('Please enter the farmer name.');
+      setFormError(tr('Please enter the farmer name.'));
       return;
     }
 
@@ -145,7 +147,7 @@ export function CollectorFarmers({
             {t.navFarmers}
           </h1>
           <p className="text-sm text-[#3F5749] mt-0.5">
-            {farmers.length} registered farmers · Tap a farmer to see collection history and balance
+            {tr(`${farmers.length} registered farmers · Tap a farmer to see collection history and balance`)}
           </p>
         </div>
         <button
@@ -230,7 +232,7 @@ export function CollectorFarmers({
                             className="inline-flex items-center gap-1 text-xs text-[#526A5B] hover:text-[#0D4A2B] cursor-pointer"
                           >
                             <Phone className="w-3 h-3" aria-hidden="true" />
-                            Add phone
+                            {tr('Add phone')}
                           </button>
                         )}
                         {farmer.village && (
@@ -271,17 +273,17 @@ export function CollectorFarmers({
                         className="min-h-[44px] px-4 rounded-xl bg-[#E1EEE5] text-[#0D4A2B] text-sm font-semibold hover:bg-[#CFE2D5] flex items-center gap-1.5 cursor-pointer"
                       >
                         <Wallet className="w-4 h-4" aria-hidden="true" />
-                        Pay farmer
+                        {tr('Pay farmer')}
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => openEdit(farmer)}
-                      aria-label={`Edit ${farmer.name}`}
+                      aria-label={`${tr('Edit')} ${farmer.name}`}
                       className="min-h-[44px] px-3 rounded-xl border border-[#D2DFD5] text-[#0B1F14] text-sm font-medium hover:bg-[#F4F7F4] flex items-center gap-1.5 cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                      Edit
+                      {tr('Edit')}
                     </button>
                     <button
                       type="button"
@@ -289,7 +291,7 @@ export function CollectorFarmers({
                       aria-expanded={isExpanded}
                       className="min-h-[44px] px-3 ml-auto text-sm font-semibold text-[#3F5749] hover:text-[#0B1F14] flex items-center gap-1 cursor-pointer"
                     >
-                      History ({farmerHistory.length})
+                      {tr('History')} ({farmerHistory.length})
                       {isExpanded ? (
                         <ChevronUp className="w-4 h-4" aria-hidden="true" />
                       ) : (
@@ -303,7 +305,7 @@ export function CollectorFarmers({
                   <div className="bg-[#F4F7F4] border-t border-[#E3ECE5] px-4 sm:px-5 py-4 space-y-3">
                     {farmer.notes && (
                       <p className="text-xs text-[#3F5749]">
-                        <strong>Note:</strong> {farmer.notes}
+                        <strong>{tr('Note:')}</strong> {farmer.notes}
                       </p>
                     )}
                     <div className="grid grid-cols-3 gap-3 text-sm">
@@ -329,7 +331,7 @@ export function CollectorFarmers({
 
                     {farmerHistory.length === 0 ? (
                       <p className="text-sm text-[#3F5749] pt-2">
-                        No collections recorded for this farmer yet.
+                        {tr('No collections recorded for this farmer yet.')}
                       </p>
                     ) : (
                       <div className="divide-y divide-[#D2DFD5] pt-1">
@@ -367,12 +369,12 @@ export function CollectorFarmers({
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title={editingFarmer ? t.editFarmer : t.addFarmer}
-        subtitle="Only the farmer name is required. You can add phone or village anytime."
+        subtitle={tr('Only the farmer name is required. You can add phone or village anytime.')}
       >
         <form onSubmit={handleSaveFarmer} className="space-y-4">
           <div>
             <label htmlFor="farmer-name" className="block text-sm font-semibold text-[#0B1F14] mb-1.5">
-              Farmer name <span className="text-[#A32020]">*</span>
+              {tr('Farmer name')} <span className="text-[#A32020]">*</span>
             </label>
             <input
               id="farmer-name"
@@ -383,16 +385,16 @@ export function CollectorFarmers({
                 setName(e.target.value);
                 setFormError('');
               }}
-              placeholder="Enter farmer name"
+              placeholder={tr('Enter farmer name')}
               className="w-full min-h-[48px] px-3.5 rounded-xl bg-white border border-[#BFD0C3] text-[#0B1F14] text-base focus:outline-none focus:border-[#0D4A2B]"
             />
           </div>
           <div>
             <label htmlFor="farmer-village" className="block text-sm font-semibold text-[#0B1F14] mb-1.5">
-              Village <span className="text-xs font-normal text-[#526A5B]">(optional)</span>
+              {tr('Village')} <span className="text-xs font-normal text-[#526A5B]">({tr('optional')})</span>
             </label>
             {suggestedVillages.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mb-2" role="group" aria-label="Quick village choices">
+              <div className="flex flex-wrap gap-1.5 mb-2" role="group" aria-label={tr('Quick village choices')}>
                 {suggestedVillages.map((v) => {
                   const selected = village.trim().toLowerCase() === v.toLowerCase();
                   return (
@@ -423,13 +425,13 @@ export function CollectorFarmers({
                 setVillage(e.target.value);
                 setFormError('');
               }}
-              placeholder="Or type village name"
+              placeholder={tr('Or type village name')}
               className="w-full min-h-[48px] px-3.5 rounded-xl bg-white border border-[#BFD0C3] text-[#0B1F14] text-base focus:outline-none focus:border-[#0D4A2B]"
             />
           </div>
           <div>
             <label htmlFor="farmer-phone" className="block text-sm font-semibold text-[#0B1F14] mb-1.5">
-              Phone number <span className="text-xs font-normal text-[#526A5B]">(optional)</span>
+              {tr('Phone number')} <span className="text-xs font-normal text-[#526A5B]">({tr('optional')})</span>
             </label>
             <input
               id="farmer-phone"
@@ -440,20 +442,20 @@ export function CollectorFarmers({
                 setPhone(e.target.value);
                 setFormError('');
               }}
-              placeholder="e.g. 071 234 5678"
+              placeholder={tr('e.g. 071 234 5678')}
               className="w-full min-h-[48px] px-3.5 rounded-xl bg-white border border-[#BFD0C3] text-[#0B1F14] text-base tabular-nums focus:outline-none focus:border-[#0D4A2B]"
             />
           </div>
           <div>
             <label htmlFor="farmer-notes" className="block text-sm font-semibold text-[#0B1F14] mb-1.5">
-              Notes <span className="text-xs font-normal text-[#526A5B]">(optional)</span>
+              {tr('Notes')} <span className="text-xs font-normal text-[#526A5B]">({tr('optional')})</span>
             </label>
             <textarea
               id="farmer-notes"
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Pickup spot or preferred payment day"
+              placeholder={tr('Pickup spot or preferred payment day')}
               className="w-full p-3.5 rounded-xl bg-white border border-[#BFD0C3] text-[#0B1F14] text-sm focus:outline-none focus:border-[#0D4A2B]"
             />
           </div>
@@ -476,7 +478,7 @@ export function CollectorFarmers({
               type="submit"
               className="min-h-[48px] px-4 rounded-xl bg-[#0D4A2B] text-white text-base font-semibold hover:bg-[#09361F] cursor-pointer"
             >
-              {editingFarmer ? t.save : `${t.save} Farmer`}
+              {editingFarmer ? t.save : tr('Save Farmer')}
             </button>
           </div>
         </form>

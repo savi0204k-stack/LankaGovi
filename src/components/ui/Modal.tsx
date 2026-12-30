@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface ModalProps {
   open: boolean;
@@ -18,6 +19,7 @@ export function Modal({
   maxWidthClass = 'sm:max-w-lg',
   children,
 }: ModalProps) {
+  const { tr } = useLanguage();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -53,7 +55,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={tr('Close dialog')}
             className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-xl text-[#3F5749] hover:bg-[#F4F7F4] hover:text-[#0B1F14] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />

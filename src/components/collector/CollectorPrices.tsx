@@ -36,6 +36,7 @@ import type {
 import { estimateTomorrowPrice, formatLKR } from '../../utils/calculations';
 import { isSafeCbslUrl } from '../../utils/cbslParser';
 import { ProduceImage } from '../ui/ProduceImage';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface CollectorPricesProps {
   products: Product[];
@@ -60,6 +61,7 @@ export function CollectorPrices({
   onSyncCbsl,
   onQuickRecord,
 }: CollectorPricesProps) {
+  const { tr } = useLanguage();
   const [search, setSearch] = useState('');
   const [marketFilter, setMarketFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ProduceCategory>('all');
@@ -112,11 +114,11 @@ export function CollectorPrices({
   const compareData =
     activeItem && activeEstimate
       ? [
-          { label: 'Previous', price: activeItem.record.previousWholesale, fill: '#88A690' },
-          { label: 'Wholesale', price: activeItem.record.wholesalePrice, fill: '#0D4A2B' },
-          { label: 'Tomorrow Est.', price: activeEstimate.estimatedPrice, fill: '#C89211' },
+          { label: tr('Previous'), price: activeItem.record.previousWholesale, fill: '#88A690' },
+          { label: tr('Wholesale'), price: activeItem.record.wholesalePrice, fill: '#0D4A2B' },
+          { label: tr('Tomorrow Est.'), price: activeEstimate.estimatedPrice, fill: '#C89211' },
           ...(activeItem.record.retailPrice
-            ? [{ label: 'Retail', price: activeItem.record.retailPrice, fill: '#3F5749' }]
+            ? [{ label: tr('Retail'), price: activeItem.record.retailPrice, fill: '#3F5749' }]
             : []),
         ]
       : [];
@@ -126,15 +128,15 @@ export function CollectorPrices({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#0B1F14] tracking-tight">
-            Market Prices & Trends
+            {tr('Market Prices & Trends')}
           </h1>
           <p className="text-sm text-[#3F5749] mt-1">
-            All {products.length} CBSL catalog items ·{' '}
+            {tr(`All ${products.length} CBSL catalog items`)} ·{' '}
             {isLive && cbslSync?.reportDate
-              ? `Live CBSL report (${cbslSync.reportDate}) · Tomorrow values are estimates`
+              ? tr(`Live CBSL report (${cbslSync.reportDate}) · Tomorrow values are estimates`)
               : prices.length > 0
-              ? `Recorded market prices · ${t.estimateLabel}`
-              : 'Sync live CBSL report or add prices in Admin'}
+              ? `${tr('Recorded market prices')} · ${t.estimateLabel}`
+              : tr('Sync live CBSL report or add prices in Admin')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -149,7 +151,7 @@ export function CollectorPrices({
                 className={`w-3.5 h-3.5 shrink-0 ${isSyncing ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
-              {isSyncing ? 'Syncing…' : 'Sync CBSL'}
+              {tr(isSyncing ? 'Syncing…' : 'Sync CBSL')}
             </button>
           )}
           <a
@@ -158,7 +160,7 @@ export function CollectorPrices({
             rel="noopener noreferrer"
             className="min-h-[40px] px-3.5 rounded-xl bg-white border border-[#D2DFD5] hover:border-[#0D4A2B] text-xs font-semibold text-[#0D4A2B] inline-flex items-center gap-1.5 whitespace-nowrap"
           >
-            CBSL Daily Price Report
+            {tr('CBSL Daily Price Report')}
             <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           </a>
         </div>
@@ -209,7 +211,7 @@ export function CollectorPrices({
           <select
             value={marketFilter}
             onChange={(e) => setMarketFilter(e.target.value)}
-            aria-label="Filter by market"
+            aria-label={tr('Filter by market')}
             className="w-full min-h-[48px] px-3.5 rounded-xl bg-white border border-[#BFD0C3] text-sm font-medium text-[#0B1F14]"
           >
             <option value="all">{t.allMarkets}</option>
@@ -247,10 +249,10 @@ export function CollectorPrices({
       {prices.length === 0 ? (
         <div className="bg-white rounded-2xl border border-[#D2DFD5] p-8 sm:p-10 text-center space-y-3">
           <p className="text-base font-bold text-[#0B1F14]">
-            No market prices loaded yet
+            {tr('No market prices loaded yet')}
           </p>
           <p className="text-sm text-[#3F5749] max-w-md mx-auto">
-            Sync the official CBSL Daily Price Report when online, or enter current wholesale and retail prices from the Admin → Products &amp; Prices panel.
+            {tr('Sync the official CBSL Daily Price Report when online, or enter current wholesale and retail prices from the Admin → Products & Prices panel.')}
           </p>
           {onSyncCbsl && (
             <button
@@ -263,7 +265,7 @@ export function CollectorPrices({
                 className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
-              {isSyncing ? 'Checking CBSL…' : 'Sync CBSL Prices'}
+              {tr(isSyncing ? 'Checking CBSL…' : 'Sync CBSL Prices')}
             </button>
           )}
         </div>
@@ -271,7 +273,7 @@ export function CollectorPrices({
         <div className="bg-white rounded-2xl border border-[#D2DFD5] p-10 text-center">
           <p className="text-base font-semibold text-[#0B1F14]">{t.noResults}</p>
           <p className="text-sm text-[#3F5749] mt-1">
-            Try clearing your search or selecting another economic centre.
+            {tr('Try clearing your search or selecting another economic centre.')}
           </p>
         </div>
       ) : (
@@ -331,10 +333,10 @@ export function CollectorPrices({
                           ) : (
                             <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                           )}
-                          {delta > 0 ? `+${delta}` : delta} vs prev
+                          {delta > 0 ? `+${delta}` : delta} {tr('vs prev')}
                         </span>
                         <span className="text-[#5C4B12] bg-[#FDF6DF] px-2 py-0.5 rounded font-medium tabular-nums">
-                          Est. tomorrow: {formatLKR(estimate.estimatedPrice)}
+                          {tr('Est. tomorrow:')} {formatLKR(estimate.estimatedPrice)}
                         </span>
                       </div>
                     </div>
@@ -392,7 +394,7 @@ export function CollectorPrices({
                         : 'text-[#3F5749]'
                     }`}
                   >
-                    7-Day Trend
+                    {tr('7-Day Trend')}
                   </button>
                   <button
                     type="button"
@@ -403,18 +405,18 @@ export function CollectorPrices({
                         : 'text-[#3F5749]'
                     }`}
                   >
-                    Compare Prices
+                    {tr('Compare Prices')}
                   </button>
                 </div>
                 {chartMode === 'trend' && (
                   <div className="flex items-center gap-2.5 text-[11px] text-[#3F5749]">
                     <span className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-0.5 bg-[#0D4A2B] inline-block" aria-hidden="true" />
-                      Wholesale
+                      {tr('Wholesale')}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <span className="w-2.5 border-t-2 border-dashed border-[#7A9B83] inline-block" aria-hidden="true" />
-                      Retail
+                      {tr('Retail')}
                     </span>
                   </div>
                 )}
@@ -428,7 +430,7 @@ export function CollectorPrices({
                       <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#3F5749' }} />
                       <YAxis tick={{ fontSize: 11, fill: '#3F5749' }} domain={['auto', 'auto']} />
                       <Tooltip
-                        formatter={(val: unknown) => [`Rs. ${val}`, 'Price / kg']}
+                        formatter={(val: unknown) => [`Rs. ${val}`, tr('Price / kg')]}
                         contentStyle={{
                           borderRadius: '12px',
                           border: '1px solid #D2DFD5',
@@ -438,7 +440,7 @@ export function CollectorPrices({
                       <Line
                         type="monotone"
                         dataKey="wholesale"
-                        name="Wholesale"
+                        name={tr('Wholesale')}
                         stroke="#0D4A2B"
                         strokeWidth={2.5}
                         dot={{ r: 3.5, fill: '#0D4A2B' }}
@@ -447,7 +449,7 @@ export function CollectorPrices({
                       <Line
                         type="monotone"
                         dataKey="retail"
-                        name="Retail"
+                        name={tr('Retail')}
                         stroke="#7A9B83"
                         strokeWidth={2}
                         strokeDasharray="4 4"
@@ -462,7 +464,7 @@ export function CollectorPrices({
                       <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#3F5749' }} />
                       <YAxis tick={{ fontSize: 11, fill: '#3F5749' }} />
                       <Tooltip
-                        formatter={(val: unknown) => [`Rs. ${val}/kg`, 'Price']}
+                        formatter={(val: unknown) => [`Rs. ${val}/kg`, tr('Price')]}
                         contentStyle={{
                           borderRadius: '12px',
                           border: '1px solid #D2DFD5',
@@ -486,38 +488,38 @@ export function CollectorPrices({
                   className="mt-4 w-full min-h-[46px] rounded-xl bg-[#0D4A2B] text-white text-sm font-semibold hover:bg-[#09361F] transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
-                  Record {getProductName(activeItem.product)} Collection
+                  {tr('Record')} {getProductName(activeItem.product)}
                 </button>
               )}
 
               <p className="mt-4 pt-3 border-t border-[#E3ECE5] text-xs text-[#3F5749] leading-relaxed">
-                <strong>Transparency note:</strong> {activeEstimate.methodLabel}.{' '}
-                Confidence: {activeEstimate.confidenceLabel}.{' '}
+                <strong>{tr('Transparency note:')}</strong> {tr(activeEstimate.methodLabel)}.{' '}
+                {tr('Confidence:')} {tr(activeEstimate.confidenceLabel)}.{' '}
                 {isLive && cbslSync?.reportDate ? (
                   <>
-                    Prices synced via the app server from the{' '}
+                    {tr('Prices synced via the app server from the')}{' '}
                     <a
                       href={safeReportUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[#0D4A2B] font-semibold hover:underline"
                     >
-                      CBSL Daily Price Report ({cbslSync.reportDate})
+                      {tr('CBSL Daily Price Report')} ({cbslSync.reportDate})
                     </a>
                     .
                   </>
                 ) : (
                   <>
-                    Items follow the{' '}
+                    {tr('Items follow the')}{' '}
                     <a
                       href={safeReportUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[#0D4A2B] font-semibold hover:underline"
                     >
-                      CBSL Daily Price Report
+                      {tr('CBSL Daily Price Report')}
                     </a>{' '}
-                    catalog. Only live CBSL prices or admin-entered market prices are shown.
+                    {tr('catalog. Only live CBSL prices or admin-entered market prices are shown.')}
                   </>
                 )}
               </p>

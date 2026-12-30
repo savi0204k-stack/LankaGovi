@@ -47,6 +47,7 @@ import { ProduceImage } from '../ui/ProduceImage';
 import { CollectionStatusLabel, PaymentStatusBadge } from '../ui/StatusText';
 import { AvatarPicker, UserAvatar } from '../ui/UserAvatar';
 import { Modal } from '../ui/Modal';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface CollectorHomeProps {
   collectorName?: string;
@@ -109,6 +110,7 @@ export function CollectorHome({
   onOpenTraderSetup,
   feedbackMessage,
 }: CollectorHomeProps) {
+  const { tr } = useLanguage();
   const [galleryCategory, setGalleryCategory] = useState<'all' | ProduceCategory>('all');
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
   const todayCollections = collections.filter((c) => c.collectionDate === TODAY_DATE);
@@ -201,12 +203,12 @@ export function CollectorHome({
           <button
             type="button"
             onClick={() => onUploadAvatar && setPhotoModalOpen(true)}
-            aria-label="Update your profile photo"
-            title="Update profile photo"
+            aria-label={tr('Update your profile photo')}
+            title={tr('Update profile photo')}
             className={`rounded-full shrink-0 ${onUploadAvatar ? 'cursor-pointer hover:opacity-90' : 'cursor-default'}`}
           >
             <UserAvatar
-              name={collectorName || 'Collector'}
+              name={collectorName || tr('Collector')}
               avatarUrl={collectorAvatarUrl}
               sizeClass="w-12 h-12 sm:w-14 sm:h-14"
               textClass="text-sm sm:text-base"
@@ -214,11 +216,11 @@ export function CollectorHome({
           </button>
           <div className="min-w-0">
             <p className="text-sm font-medium text-[#3F5749] truncate">
-              {t.greetingMorning}, {collectorName || 'Collector'}
+              {t.greetingMorning}, {collectorName || tr('Collector')}
               {collectorArea ? ` · ${collectorArea}` : ''}
             </p>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#0B1F14] tracking-tight mt-0.5 text-balance">
-              Today at a glance
+              {tr('Today at a glance')}
             </h1>
           </div>
         </div>
@@ -250,10 +252,10 @@ export function CollectorHome({
             )}
             {unsentToday.length > 0
               ? isOffline
-                ? `Final List (${unsentToday.length})`
+                ? tr(`Final List (${unsentToday.length})`)
                 : `${t.sendTodayCollection} (${unsentToday.length})`
               : todayCollections.length > 0
-              ? "Today's Final List"
+              ? tr("Today's Final List")
               : t.statementSent}
           </button>
         </div>
@@ -275,14 +277,18 @@ export function CollectorHome({
           )}
           <div className="min-w-0">
             <p className="text-sm font-semibold leading-snug">
-              {isOffline
-                ? 'Offline mode — saving farmer collections on this device'
-                : 'Online — final lists send directly to your trader'}
+              {tr(
+                isOffline
+                  ? 'Offline mode — saving farmer collections on this device'
+                  : 'Online — final lists send directly to your trader'
+              )}
             </p>
             <p className="text-xs opacity-80">
-              {isOffline
-                ? 'Keep collecting without internet. When finished, review the final list and sync once signal returns.'
-                : 'No mobile signal on your farm route? Turn on Work Offline to queue collections locally.'}
+              {tr(
+                isOffline
+                  ? 'Keep collecting without internet. When finished, review the final list and sync once signal returns.'
+                  : 'No mobile signal on your farm route? Turn on Work Offline to queue collections locally.'
+              )}
             </p>
           </div>
         </div>
@@ -295,14 +301,14 @@ export function CollectorHome({
               : 'bg-[#F4F7F4] border-[#D2DFD5] text-[#0D4A2B] hover:bg-[#E1EEE5]'
           }`}
         >
-          {isOffline ? 'Go Online' : 'Work Offline'}
+          {tr(isOffline ? 'Go Online' : 'Work Offline')}
         </button>
       </div>
 
       {/* Offline Outbox Card (only visible when final lists are waiting to sync) */}
       {queuedStatements.length > 0 && (
         <section
-          aria-label="Offline outbox"
+          aria-label={tr('Offline outbox')}
           className="bg-white rounded-2xl p-4 sm:p-5 border border-[#F0D594] space-y-3"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -312,10 +318,10 @@ export function CollectorHome({
               </div>
               <div>
                 <h2 className="text-base font-bold text-[#0B1F14]">
-                  Offline Outbox ({queuedStatements.length})
+                  {tr('Offline Outbox')} ({queuedStatements.length})
                 </h2>
                 <p className="text-xs text-[#3F5749]">
-                  Saved locally on this device — sync to deliver to {trader.traderName}.
+                  {tr(`Saved locally on this device — sync to deliver to ${trader.traderName}.`)}
                 </p>
               </div>
             </div>
@@ -325,7 +331,7 @@ export function CollectorHome({
               className="min-h-[44px] px-4 rounded-xl bg-[#0D4A2B] hover:bg-[#09361F] text-white text-sm font-semibold flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" aria-hidden="true" />
-              Sync Now ({queuedStatements.length})
+              {tr('Sync Now')} ({queuedStatements.length})
             </button>
           </div>
           <div className="divide-y divide-[#E3ECE5] border-t border-[#E3ECE5]">
@@ -341,8 +347,8 @@ export function CollectorHome({
                       {qs.statementCode} · {qs.collectorArea}
                     </p>
                     <p className="text-xs text-[#3F5749] tabular-nums">
-                      {qs.farmerCount ?? 0} farmers · {formatKg(totalKg)} ·{' '}
-                      {formatLKR(qs.totalEstimatedValue)} · Saved {qs.sentAt}
+                      {tr(`${qs.farmerCount ?? 0} farmers`)} · {formatKg(totalKg)} ·{' '}
+                      {formatLKR(qs.totalEstimatedValue)} · {tr('Saved')} {qs.sentAt}
                     </p>
                   </div>
                   <CollectionStatusLabel status={qs.status} t={t} />
@@ -377,7 +383,7 @@ export function CollectorHome({
             {formatKg(totalKgToday)}
           </p>
           <p className="text-xs text-[#3F5749] mt-0.5 tabular-nums">
-            {todayCollections.length} entries recorded
+            {tr(`${todayCollections.length} entries recorded`)}
           </p>
         </button>
 
@@ -394,7 +400,7 @@ export function CollectorHome({
             {formatLKR(totalValueToday)}
           </p>
           <p className="text-xs text-[#3F5749] mt-0.5">
-            Paid/owed to farmers
+            {tr('Paid/owed to farmers')}
           </p>
         </button>
 
@@ -412,10 +418,10 @@ export function CollectorHome({
           </p>
           <p className="text-xs text-[#3F5749] mt-0.5">
             {unsentToday.length > 0
-              ? `${unsentToday.length} waiting to send`
+              ? tr(`${unsentToday.length} waiting to send`)
               : queuedStatements.length > 0
-              ? 'Queued offline'
-              : 'All sent today'}
+              ? tr('Queued offline')
+              : tr('All sent today')}
           </p>
         </button>
 
@@ -436,7 +442,7 @@ export function CollectorHome({
             {formatLKR(estimatedProfit)}
           </p>
           <p className="text-xs text-[#3F5749] mt-0.5 tabular-nums">
-            Est. income {formatLKR(estimatedNetIncome)}
+            {tr(`Est. income ${formatLKR(estimatedNetIncome)}`)}
           </p>
         </button>
       </div>
@@ -453,9 +459,9 @@ export function CollectorHome({
               <Sprout className="w-5 h-5 text-[#0D4A2B]" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-[#3F5749]">1. Farm pickup</p>
+              <p className="text-xs font-medium text-[#3F5749]">{tr('1. Farm pickup')}</p>
               <p className="text-sm font-bold text-[#0B1F14] tabular-nums truncate">
-                {uniqueFarmersToday} farmers · {formatKg(totalKgToday)}
+                {tr(`${uniqueFarmersToday} farmers`)} · {formatKg(totalKgToday)}
               </p>
             </div>
           </button>
@@ -472,15 +478,15 @@ export function CollectorHome({
               <Truck className="w-5 h-5 text-[#0D4A2B]" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-[#3F5749]">2. Wholesale dispatch</p>
+              <p className="text-xs font-medium text-[#3F5749]">{tr('2. Wholesale dispatch')}</p>
               <p className="text-sm font-bold text-[#0B1F14] truncate">
                 {unsentToday.length > 0
-                  ? `${unsentToday.length} ready to send`
+                  ? tr(`${unsentToday.length} ready to send`)
                   : queuedStatements.length > 0
-                  ? `${queuedStatements.length} queued offline`
+                  ? tr(`${queuedStatements.length} queued offline`)
                   : latestStatement
-                  ? `${latestStatement.statementCode} sent`
-                  : 'Up to date'}
+                  ? `${latestStatement.statementCode} ${tr('sent')}`
+                  : tr('Up to date')}
               </p>
             </div>
           </button>
@@ -494,9 +500,9 @@ export function CollectorHome({
               <Store className="w-5 h-5 text-[#0D4A2B]" aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-[#3F5749]">3. Trader settlement</p>
+              <p className="text-xs font-medium text-[#3F5749]">{tr('3. Trader settlement')}</p>
               <p className="text-sm font-bold text-[#0B1F14] tabular-nums truncate">
-                {traderPaidPercent}% settled · {formatLKR(traderOutstanding)} left
+                {tr(`${traderPaidPercent}% settled · ${formatLKR(traderOutstanding)} left`)}
               </p>
             </div>
           </button>
@@ -510,20 +516,20 @@ export function CollectorHome({
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h2 className="text-base font-bold text-[#0B1F14]">
-                Today's load by produce (kg)
+                {tr("Today's load by produce (kg)")}
               </h2>
               <p className="text-xs text-[#3F5749]">
-                Tap bars to see exact weights and value
+                {tr('Tap bars to see exact weights and value')}
               </p>
             </div>
             <span className="text-sm font-bold text-[#0D4A2B] tabular-nums">
-              {formatKg(totalKgToday)} total
+              {tr(`${formatKg(totalKgToday)} total`)}
             </span>
           </div>
 
           {todayChartData.length === 0 ? (
             <div className="flex-1 min-h-[180px] flex items-center justify-center text-sm text-[#3F5749]">
-              Add your first collection today to see the chart.
+              {tr('Add your first collection today to see the chart.')}
             </div>
           ) : (
             <div className="h-52 w-full mt-auto">
@@ -535,7 +541,7 @@ export function CollectorHome({
                   <Tooltip
                     formatter={(val: unknown, _name: unknown, props: { payload?: { value?: number } }) => [
                       `${val} kg (${formatLKR(props.payload?.value ?? 0)})`,
-                      'Collected',
+                      tr('Collected'),
                     ]}
                     contentStyle={{
                       borderRadius: '12px',
@@ -579,17 +585,17 @@ export function CollectorHome({
                       <p className="text-xs text-[#3F5749] truncate">
                         {[trader.businessName, trader.stallNumber].filter(Boolean).join(' · ') ||
                           trader.phone ||
-                          'Regular wholesale buyer'}
+                          tr('Regular wholesale buyer')}
                       </p>
                     </div>
                   </div>
                 ) : (
                   <>
                     <h2 className="text-base font-bold text-[#0B1F14] mt-1">
-                      Not configured yet
+                      {tr('Not configured yet')}
                     </h2>
                     <p className="text-xs text-[#3F5749] mt-0.5">
-                      Add your regular wholesale trader details to track settlements.
+                      {tr('Add your regular wholesale trader details to track settlements.')}
                     </p>
                   </>
                 )}
@@ -603,7 +609,7 @@ export function CollectorHome({
                     onClick={onOpenTraderSetup}
                     className="min-h-[36px] px-3 rounded-lg bg-[#0D4A2B] hover:bg-[#09361F] text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
                   >
-                    Set up trader
+                    {tr('Set up trader')}
                   </button>
                 )
               )}
@@ -612,9 +618,9 @@ export function CollectorHome({
             {/* Visual Settlement Progress Bar */}
             <div className="mt-4">
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-medium text-[#3F5749]">Settlement progress</span>
+                <span className="font-medium text-[#3F5749]">{tr('Settlement progress')}</span>
                 <span className="font-bold text-[#0D4A2B] tabular-nums">
-                  {traderPaidPercent}% received
+                  {tr(`${traderPaidPercent}% received`)}
                 </span>
               </div>
               <div className="w-full h-3 rounded-full bg-[#E9F0EB] overflow-hidden">
@@ -625,16 +631,16 @@ export function CollectorHome({
               </div>
               <div className="flex items-center justify-between text-xs mt-1.5 tabular-nums">
                 <span className="text-[#0D4A2B] font-semibold">
-                  {formatLKR(traderReceived)} paid
+                  {tr(`${formatLKR(traderReceived)} paid`)}
                 </span>
                 <span className="text-[#A32020] font-semibold">
-                  {formatLKR(traderOutstanding)} left
+                  {tr(`${formatLKR(traderOutstanding)} left`)}
                 </span>
               </div>
             </div>
 
             <div className="mt-4 pt-3 border-t border-[#E3ECE5] flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-[#3F5749] whitespace-nowrap">Latest dispatch</span>
+              <span className="text-xs text-[#3F5749] whitespace-nowrap">{tr('Latest dispatch')}</span>
               {latestStatement ? (
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <CollectionStatusLabel status={latestStatement.status} t={t} />
@@ -643,16 +649,16 @@ export function CollectorHome({
                   </span>
                 </div>
               ) : (
-                <span className="text-xs text-[#3F5749]">None today</span>
+                <span className="text-xs text-[#3F5749]">{tr('None today')}</span>
               )}
             </div>
           </div>
 
           <div className="mt-4 pt-3 border-t border-[#E3ECE5] flex items-center justify-between gap-3">
             <span className="text-xs text-[#3F5749]">
-              Market:{' '}
+              {tr('Market:')}{' '}
               <strong className={regularMarket?.isOpen ? 'text-[#0D4A2B]' : 'text-[#A32020]'}>
-                {regularMarket?.isOpen ? 'Open today' : 'Closed'}
+                {tr(regularMarket?.isOpen ? 'Open today' : 'Closed')}
               </strong>
             </span>
             <div className="flex items-center gap-3">
@@ -662,7 +668,7 @@ export function CollectorHome({
                   onClick={onOpenTraderSetup}
                   className="min-h-[40px] px-2 text-xs font-semibold text-[#3F5749] hover:text-[#0D4A2B] hover:underline whitespace-nowrap cursor-pointer"
                 >
-                  Edit details
+                  {tr('Edit details')}
                 </button>
               )}
               <button
@@ -670,7 +676,7 @@ export function CollectorHome({
                 onClick={onOpenPayments}
                 className="min-h-[40px] px-3 text-sm font-semibold text-[#0D4A2B] hover:underline flex items-center gap-1 whitespace-nowrap cursor-pointer"
               >
-                View payments
+                {tr('View payments')}
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
@@ -688,15 +694,15 @@ export function CollectorHome({
         if (damageReviews.length === 0) return null;
         return (
           <section
-            aria-label="Trader damage reviews"
+            aria-label={tr('Trader damage reviews')}
             className="bg-white rounded-2xl p-5 border border-[#EFE2BF] space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-1.5">
               <h2 className="text-base font-bold text-[#0B1F14] flex items-center gap-2 whitespace-nowrap">
                 <AlertTriangle className="w-4 h-4 text-[#9A6F08] shrink-0" aria-hidden="true" />
-                Trader damage reviews ({damageReviews.length})
+                {tr('Trader damage reviews')} ({damageReviews.length})
               </h2>
-              <span className="text-xs text-[#6B4A10] whitespace-nowrap">From {trader.traderName}</span>
+              <span className="text-xs text-[#6B4A10] whitespace-nowrap">{tr('From')} {trader.traderName}</span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {damageReviews.map((st) => (
@@ -735,12 +741,14 @@ export function CollectorHome({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 mb-3">
           <div>
             <h2 id="all-produce-heading" className="text-lg font-bold text-[#0B1F14]">
-              Tap any produce to record collection
+              {tr('Tap any produce to record collection')}
             </h2>
             <p className="text-xs text-[#3F5749]">
-              {prices.length > 0
-                ? `${products.length} CBSL report vegetables & fruits with current wholesale rates`
-                : `${products.length} official CBSL vegetables & fruits ready to record`}
+              {tr(
+                prices.length > 0
+                  ? `${products.length} CBSL report vegetables & fruits with current wholesale rates`
+                  : `${products.length} official CBSL vegetables & fruits ready to record`
+              )}
             </p>
           </div>
           <div className="flex items-center justify-between sm:justify-end gap-3">
@@ -771,7 +779,7 @@ export function CollectorHome({
               onClick={onOpenPrices}
               className="hidden sm:flex min-h-[36px] px-1 text-sm font-semibold text-[#0D4A2B] hover:underline items-center gap-1 whitespace-nowrap cursor-pointer"
             >
-              Compare prices
+              {tr('Compare prices')}
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
@@ -807,7 +815,7 @@ export function CollectorHome({
                         <span className="text-[11px] font-medium text-[#3F5749]">/kg</span>
                       </>
                     ) : (
-                      <span className="text-xs font-semibold text-[#3F5749]">Tap to record</span>
+                      <span className="text-xs font-semibold text-[#3F5749]">{tr('Tap to record')}</span>
                     )}
                   </span>
                   {price && (
@@ -837,11 +845,11 @@ export function CollectorHome({
             <Bell className="w-4 h-4 text-[#0D4A2B]" aria-hidden="true" />
             {t.marketAnnouncements}
           </h2>
-          <span className="text-xs text-[#3F5749]">Verified updates</span>
+          <span className="text-xs text-[#3F5749]">{tr('Verified updates')}</span>
         </div>
         {relevantNotices.length === 0 ? (
           <p className="text-sm text-[#3F5749] py-2">
-            No market notices published yet. Official notices from your trader or admin will appear here.
+            {tr('No market notices published yet. Official notices from your trader or admin will appear here.')}
           </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -869,11 +877,11 @@ export function CollectorHome({
         <Modal
           open={photoModalOpen}
           onClose={() => setPhotoModalOpen(false)}
-          title="Collector profile photo"
-          subtitle="Your photo is shown to your linked wholesale trader on incoming dispatches."
+          title={tr('Collector profile photo')}
+          subtitle={tr('Your photo is shown to your linked wholesale trader on incoming dispatches.')}
         >
           <AvatarPicker
-            name={collectorName || 'Collector'}
+            name={collectorName || tr('Collector')}
             avatarUrl={collectorAvatarUrl}
             disabled={isOffline}
             onUpload={async (url) => {

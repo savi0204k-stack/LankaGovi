@@ -13,6 +13,7 @@ import { AddCollectionModal } from './AddCollectionModal';
 import { RecordPaymentModal } from './RecordPaymentModal';
 import { FinalListModal } from './FinalListModal';
 import { TraderProfileModal } from '../ui/TraderProfileModal';
+import { useLanguage } from '../../contexts/LanguageContext';
 import type { TraderRelationship } from '../../types';
 
 interface CollectorAppProps {
@@ -75,6 +76,7 @@ export function CollectorApp({
   onRecordPayment,
   onConfirmDigitalTx,
 }: CollectorAppProps) {
+  const { tr } = useLanguage();
   const [activeTab, setActiveTab] = useState<CollectorTab>('home');
   const [collectionModalOpen, setCollectionModalOpen] = useState(false);
   const [finalListOpen, setFinalListOpen] = useState(false);
@@ -120,13 +122,13 @@ export function CollectorApp({
     const stmt = onSendTodaysCollection(collectorName);
     setFinalListOpen(false);
     if (stmt) {
-      const target = state.trader.traderName || 'your trader';
+      const target = state.trader.traderName || tr('your trader');
       if (stmt.queuedOffline) {
         setFeedback(
-          `Final list ${stmt.statementCode} saved to Offline Outbox. Tap Sync Now when internet returns.`
+          tr(`Final list ${stmt.statementCode} saved to Offline Outbox. Tap Sync Now when internet returns.`)
         );
       } else {
-        setFeedback(`Final list ${stmt.statementCode} sent to ${target}.`);
+        setFeedback(tr(`Final list ${stmt.statementCode} sent to ${target}.`));
       }
       setTimeout(() => setFeedback(null), 6000);
     }
@@ -136,7 +138,7 @@ export function CollectorApp({
     const count = onSyncOutbox();
     if (count > 0) {
       setFeedback(
-        `${count} queued collection list${count > 1 ? 's' : ''} synced to ${state.trader.traderName}.`
+        tr(`${count} queued collection list${count > 1 ? 's' : ''} synced to ${state.trader.traderName}.`)
       );
       setTimeout(() => setFeedback(null), 5000);
     }
@@ -153,7 +155,7 @@ export function CollectorApp({
     <div className="pb-24 md:pb-8">
       {/* Desktop Sub-Nav Rail (clean single-line tab bar on md+) */}
       <nav
-        aria-label="Collector sections"
+        aria-label={tr('Collector sections')}
         className="hidden md:flex items-center gap-2 mb-6 border-b border-[#D2DFD5] pb-3"
       >
         {tabs.map((tab) => {
@@ -243,13 +245,13 @@ export function CollectorApp({
           onConsumeAutoOpenAdd={() => setAutoOpenAddSignal(0)}
           onAddFarmer={(data) => {
             const created = onAddFarmer(data);
-            setFeedback(`Added farmer ${created.name}.`);
+            setFeedback(tr(`Added farmer ${created.name}.`));
             setTimeout(() => setFeedback(null), 4000);
             return created;
           }}
           onUpdateFarmer={(id, updates) => {
             onUpdateFarmer(id, updates);
-            setFeedback('Farmer details updated.');
+            setFeedback(tr('Farmer details updated.'));
             setTimeout(() => setFeedback(null), 4000);
           }}
           onRecordCollectionForFarmer={(farmerId) => openCollectionModal({ farmerId })}
@@ -289,14 +291,14 @@ export function CollectorApp({
               open: true,
               direction: 'trader_to_collector',
               partyId: state.trader.id,
-              partyName: state.trader.traderName || 'Regular Trader',
+              partyName: state.trader.traderName || tr('Regular Trader'),
               remaining,
             })
           }
           onConfirmDigitalTx={(txId) => {
             void onConfirmDigitalTx(txId).then((res) => {
               if (res.ok) {
-                setFeedback('Digital transfer verified in ledger.');
+                setFeedback(tr('Digital transfer verified in ledger.'));
                 setTimeout(() => setFeedback(null), 4500);
               }
             });
@@ -306,7 +308,7 @@ export function CollectorApp({
 
       {/* Fixed Mobile Bottom Navigation — EXACTLY 4 main sections */}
       <nav
-        aria-label="Collector bottom navigation"
+        aria-label={tr('Collector bottom navigation')}
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#D2DFD5] pb-safe"
       >
         <div className="grid grid-cols-4 h-16">
@@ -353,7 +355,7 @@ export function CollectorApp({
         }}
         onSave={(entry) => {
           onAddCollection(entry);
-          setFeedback('Collection saved and today totals updated.');
+          setFeedback(tr('Collection saved and today totals updated.'));
           setTimeout(() => setFeedback(null), 4000);
         }}
       />
@@ -364,7 +366,7 @@ export function CollectorApp({
         title={
           paymentModal.direction === 'collector_to_farmer'
             ? t.recordPayment
-            : 'Record Trader Payment'
+            : tr('Record Trader Payment')
         }
         partyName={paymentModal.partyName}
         maxSuggested={paymentModal.remaining}
@@ -381,8 +383,8 @@ export function CollectorApp({
           if (res.ok) {
             setFeedback(
               data.verified
-                ? 'Payment recorded in ledger.'
-                : 'Digital transfer saved as Pending verification.'
+                ? tr('Payment recorded in ledger.')
+                : tr('Digital transfer saved as Pending verification.')
             );
             setTimeout(() => setFeedback(null), 4500);
           }
@@ -416,7 +418,7 @@ export function CollectorApp({
           if (typeof nextArea === 'string') {
             onSetCollectorArea?.(nextArea);
           }
-          setFeedback('Saved trader and route details.');
+          setFeedback(tr('Saved trader and route details.'));
           setTimeout(() => setFeedback(null), 4000);
         }}
       />

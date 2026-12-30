@@ -31,6 +31,7 @@ import {
 } from '../../utils/collectionExport';
 import { Modal } from '../ui/Modal';
 import { ProduceImage } from '../ui/ProduceImage';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface FinalListModalProps {
   open: boolean;
@@ -77,6 +78,7 @@ export function FinalListModal({
   language,
   onConfirmSend,
 }: FinalListModalProps) {
+  const { tr } = useLanguage();
   const [scope, setScope] = useState<ScopeMode>('all');
   const [viewTab, setViewTab] = useState<ViewTab>('produce');
   const [search, setSearch] = useState('');
@@ -226,7 +228,7 @@ export function FinalListModal({
     const suffix = scope === 'unsent' && hasMixedScopes ? 'unsent' : 'overall';
     const filename = `lankagovi-collection-${date}-${suffix}.csv`;
     downloadTextFile(csv, filename, 'text/csv;charset=utf-8');
-    showTempMessage(`Downloaded ${filename}`);
+    showTempMessage(`${tr('Downloaded')} ${filename}`);
   };
 
   const handleDownloadHtmlReport = () => {
@@ -234,16 +236,16 @@ export function FinalListModal({
     const suffix = scope === 'unsent' && hasMixedScopes ? 'unsent' : 'overall';
     const filename = `lankagovi-collection-${date}-${suffix}.html`;
     downloadTextFile(html, filename, 'text/html;charset=utf-8');
-    showTempMessage(`Downloaded printable report ${filename}`);
+    showTempMessage(`${tr('Downloaded printable report')} ${filename}`);
   };
 
   const handleCopySummary = async () => {
     const text = formatCollectionShareText(exportCtx);
     try {
       await navigator.clipboard.writeText(text);
-      showTempMessage('Summary copied — ready to paste into WhatsApp or SMS.');
+      showTempMessage(tr('Summary copied — ready to paste into WhatsApp or SMS.'));
     } catch {
-      showTempMessage('Copy is blocked in this browser — use Download CSV or Report instead.');
+      showTempMessage(tr('Copy is blocked in this browser — use Download CSV or Report instead.'));
     }
   };
 
@@ -253,12 +255,18 @@ export function FinalListModal({
     return 'bg-[#E9F0EB] text-[#3F5749]';
   };
 
+  const statusBadgeLabel = (status: 'Unsent' | 'Queued Offline' | 'Sent') => tr(status);
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="Overall Today's Collection List"
-      subtitle={`Interactive summary to verify, download, and ${isOffline ? 'queue offline' : 'send to your trader'}.`}
+      title={tr("Overall Today's Collection List")}
+      subtitle={tr(
+        isOffline
+          ? 'Interactive summary to verify, download, and queue offline.'
+          : 'Interactive summary to verify, download, and send to your trader.'
+      )}
       maxWidthClass="sm:max-w-2xl"
     >
       <div className="space-y-4">
@@ -279,10 +287,10 @@ export function FinalListModal({
             <div className="min-w-0">
               <p className="font-bold">
                 {unsentEntries.length === 0
-                  ? `All collections sent to ${trader.traderName}`
+                  ? `${tr('All collections sent to')} ${trader.traderName}`
                   : isOffline
-                  ? `Offline mode — ${unsentEntries.length} unsent entr${unsentEntries.length > 1 ? 'ies' : 'y'} will queue locally`
-                  : `${unsentEntries.length} unsent entr${unsentEntries.length > 1 ? 'ies' : 'y'} ready for ${trader.traderName}`}
+                  ? tr(`Offline mode — ${unsentEntries.length} unsent entr${unsentEntries.length > 1 ? 'ies' : 'y'} will queue locally`)
+                  : `${tr(`${unsentEntries.length} unsent entr${unsentEntries.length > 1 ? 'ies' : 'y'} ready for`)} ${trader.traderName}`}
               </p>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="inline-flex items-center gap-1">
@@ -304,7 +312,7 @@ export function FinalListModal({
                   scope === 'all' ? 'bg-[#0D4A2B] text-white' : 'text-[#3F5749]'
                 }`}
               >
-                All Today ({allTodayEntries.length})
+                {tr('All Today')} ({allTodayEntries.length})
               </button>
               <button
                 type="button"
@@ -313,7 +321,7 @@ export function FinalListModal({
                   scope === 'unsent' ? 'bg-[#0D4A2B] text-white' : 'text-[#3F5749]'
                 }`}
               >
-                Unsent ({unsentEntries.length})
+                {tr('Unsent')} ({unsentEntries.length})
               </button>
             </div>
           )}
@@ -322,20 +330,20 @@ export function FinalListModal({
         {/* Summary KPI Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="bg-[#F4F7F4] rounded-xl p-3 border border-[#DCE6DE]">
-            <p className="text-[11px] font-medium text-[#3F5749]">Total weight</p>
+            <p className="text-[11px] font-medium text-[#3F5749]">{tr('Total weight')}</p>
             <p className="text-base font-bold text-[#0B1F14] tabular-nums mt-0.5">
               {formatKg(summary.totalKg)}
             </p>
           </div>
           <div className="bg-[#F4F7F4] rounded-xl p-3 border border-[#DCE6DE]">
-            <p className="text-[11px] font-medium text-[#3F5749]">Farmers</p>
+            <p className="text-[11px] font-medium text-[#3F5749]">{tr('Farmers')}</p>
             <p className="text-base font-bold text-[#0B1F14] tabular-nums mt-0.5 flex items-center gap-1">
               <Users className="w-3.5 h-3.5 text-[#0D4A2B]" aria-hidden="true" />
               {summary.farmerCount}
             </p>
           </div>
           <div className="bg-[#F4F7F4] rounded-xl p-3 border border-[#DCE6DE]">
-            <p className="text-[11px] font-medium text-[#3F5749]">Est. value</p>
+            <p className="text-[11px] font-medium text-[#3F5749]">{tr('Est. value')}</p>
             <p className="text-base font-bold text-[#0D4A2B] tabular-nums mt-0.5">
               {formatLKR(summary.totalValue)}
             </p>
@@ -344,9 +352,9 @@ export function FinalListModal({
             type="button"
             onClick={toggleCheckAll}
             className="text-left bg-[#F4F7F4] hover:bg-[#E5EDE7] rounded-xl p-3 border border-[#DCE6DE] cursor-pointer transition-colors"
-            title="Tap to check or uncheck all items for loading"
+            title={tr('Tap to check or uncheck all items for loading')}
           >
-            <p className="text-[11px] font-medium text-[#3F5749]">Load check</p>
+            <p className="text-[11px] font-medium text-[#3F5749]">{tr('Load check')}</p>
             <p className="text-base font-bold text-[#0B1F14] tabular-nums mt-0.5">
               {checkedCount} / {activeEntries.length}
             </p>
@@ -357,41 +365,41 @@ export function FinalListModal({
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-xl bg-[#F4F7F4] border border-[#D2DFD5]">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3F5749] sm:mr-auto pl-1">
             <Download className="w-3.5 h-3.5 text-[#0D4A2B]" aria-hidden="true" />
-            Export list
+            {tr('Export list')}
           </span>
           <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
             <button
               type="button"
               disabled={activeEntries.length === 0}
               onClick={handleDownloadCsv}
-              aria-label="Download CSV"
+              aria-label={tr('Download CSV')}
               className="min-h-[38px] px-2 sm:px-3 rounded-lg bg-white border border-[#BFD0C3] hover:border-[#0D4A2B] text-xs font-semibold text-[#0B1F14] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-[#0D4A2B] shrink-0" aria-hidden="true" />
               <span className="sm:hidden">CSV</span>
-              <span className="hidden sm:inline">Download CSV</span>
+              <span className="hidden sm:inline">{tr('Download CSV')}</span>
             </button>
             <button
               type="button"
               disabled={activeEntries.length === 0}
               onClick={handleDownloadHtmlReport}
-              aria-label="Download Report"
+              aria-label={tr('Download Report')}
               className="min-h-[38px] px-2 sm:px-3 rounded-lg bg-white border border-[#BFD0C3] hover:border-[#0D4A2B] text-xs font-semibold text-[#0B1F14] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
               <FileText className="w-3.5 h-3.5 text-[#0D4A2B] shrink-0" aria-hidden="true" />
-              <span className="sm:hidden">Report</span>
-              <span className="hidden sm:inline">Download Report</span>
+              <span className="sm:hidden">{tr('Report')}</span>
+              <span className="hidden sm:inline">{tr('Download Report')}</span>
             </button>
             <button
               type="button"
               disabled={activeEntries.length === 0}
               onClick={() => void handleCopySummary()}
-              aria-label="Copy Text"
+              aria-label={tr('Copy Text')}
               className="min-h-[38px] px-2 sm:px-3 rounded-lg bg-white border border-[#BFD0C3] hover:border-[#0D4A2B] text-xs font-semibold text-[#0B1F14] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
               <Copy className="w-3.5 h-3.5 text-[#0D4A2B] shrink-0" aria-hidden="true" />
-              <span className="sm:hidden">Copy</span>
-              <span className="hidden sm:inline">Copy Text</span>
+              <span className="sm:hidden">{tr('Copy')}</span>
+              <span className="hidden sm:inline">{tr('Copy Text')}</span>
             </button>
           </div>
         </div>
@@ -409,14 +417,14 @@ export function FinalListModal({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             role="tablist"
-            aria-label="Collection summary view"
+            aria-label={tr('Collection summary view')}
             className="flex items-center gap-1 p-1 bg-[#E4ECE6] rounded-xl overflow-x-auto max-w-full"
           >
             {(
               [
-                ['produce', `By Produce (${produceGroups.length})`],
-                ['farmer', `By Farmer (${farmerGroups.length})`],
-                ['table', `All Items (${rows.length})`],
+                ['produce', `${tr('By Produce')} (${produceGroups.length})`],
+                ['farmer', `${tr('By Farmer')} (${farmerGroups.length})`],
+                ['table', `${tr('All Items')} (${rows.length})`],
               ] as [ViewTab, string][]
             ).map(([id, label]) => (
               <button
@@ -440,7 +448,7 @@ export function FinalListModal({
         {/* Empty State */}
         {activeEntries.length === 0 ? (
           <div className="rounded-xl border border-[#D2DFD5] p-8 text-center text-sm text-[#3F5749]">
-            No collections recorded for today yet. Tap any produce photo on Home to add your first entry.
+            {tr('No collections recorded for today yet. Tap any produce photo on Home to add your first entry.')}
           </div>
         ) : viewTab === 'produce' ? (
           /* Interactive Expandable Produce Totals */
@@ -488,7 +496,7 @@ export function FinalListModal({
                           />
                         </div>
                         <p className="text-[11px] sm:text-xs text-[#0D4A2B] font-semibold tabular-nums shrink-0">
-                          {formatLKR(item.totalAmount)} · Avg {formatLKR(item.avgPrice)}
+                          {formatLKR(item.totalAmount)} · {tr('Avg')} {formatLKR(item.avgPrice)}
                         </p>
                       </div>
                     </div>
@@ -526,7 +534,7 @@ export function FinalListModal({
                             </span>
                             <span className="flex items-center gap-2 shrink-0 tabular-nums pl-6 sm:pl-0">
                               <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${statusBadgeClass(r.status)}`}>
-                                {r.status}
+                                {statusBadgeLabel(r.status)}
                               </span>
                               <span className="text-[#0B1F14] font-semibold">
                                 {formatKg(r.quantityKg)} ({formatLKR(r.totalAmount)})
@@ -588,7 +596,7 @@ export function FinalListModal({
                             {r.productName}
                           </span>
                           <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 whitespace-nowrap ${statusBadgeClass(r.status)}`}>
-                            {r.status}
+                            {statusBadgeLabel(r.status)}
                           </span>
                         </span>
                         <span className="tabular-nums shrink-0 text-[#3F5749] pl-6 sm:pl-0">
@@ -615,20 +623,20 @@ export function FinalListModal({
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search farmer, village, or produce..."
-                  aria-label="Search collection entries"
+                  placeholder={tr('Search farmer, village, or produce...')}
+                  aria-label={tr('Search collection entries')}
                   className="w-full min-h-[40px] pl-9 pr-3 rounded-xl border border-[#BFD0C3] text-xs text-[#0B1F14] bg-white"
                 />
               </div>
               <select
                 value={sortMode}
                 onChange={(e) => setSortMode(e.target.value as SortMode)}
-                aria-label="Sort entries"
+                aria-label={tr('Sort entries')}
                 className="min-h-[40px] px-3 rounded-xl border border-[#BFD0C3] text-xs font-medium text-[#0B1F14] bg-white"
               >
-                <option value="default">Sort: Default</option>
-                <option value="kg_desc">Sort: Highest kg</option>
-                <option value="amount_desc">Sort: Highest value</option>
+                <option value="default">{tr('Sort: Default')}</option>
+                <option value="kg_desc">{tr('Sort: Highest kg')}</option>
+                <option value="amount_desc">{tr('Sort: Highest value')}</option>
               </select>
             </div>
 
@@ -637,12 +645,12 @@ export function FinalListModal({
                 <thead className="bg-[#F4F7F4] border-b border-[#D2DFD5] text-[#3F5749] font-semibold">
                   <tr>
                     <th className="py-2.5 px-3 w-8">✓</th>
-                    <th className="py-2.5 px-2">Farmer</th>
-                    <th className="py-2.5 px-2">Produce</th>
-                    <th className="py-2.5 px-2 text-right">Weight</th>
-                    <th className="py-2.5 px-2 text-right">Rate</th>
-                    <th className="py-2.5 px-2 text-right">Total</th>
-                    <th className="py-2.5 px-3 text-right">Status</th>
+                    <th className="py-2.5 px-2">{tr('Farmer')}</th>
+                    <th className="py-2.5 px-2">{tr('Produce')}</th>
+                    <th className="py-2.5 px-2 text-right">{tr('Weight')}</th>
+                    <th className="py-2.5 px-2 text-right">{tr('Rate')}</th>
+                    <th className="py-2.5 px-2 text-right">{tr('Total')}</th>
+                    <th className="py-2.5 px-3 text-right">{tr('Status')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E3ECE5]">
@@ -685,7 +693,7 @@ export function FinalListModal({
                         </td>
                         <td className="py-2.5 px-3 text-right">
                           <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${statusBadgeClass(r.status)}`}>
-                            {r.status}
+                            {statusBadgeLabel(r.status)}
                           </span>
                         </td>
                       </tr>
@@ -694,7 +702,7 @@ export function FinalListModal({
                   {filteredSortedRows.length === 0 && (
                     <tr>
                       <td colSpan={7} className="py-6 text-center text-[#3F5749]">
-                        No items match &ldquo;{search}&rdquo;.
+                        {tr('No items match')} &ldquo;{search}&rdquo;.
                       </td>
                     </tr>
                   )}
@@ -711,7 +719,7 @@ export function FinalListModal({
             onClick={onClose}
             className="min-h-[46px] px-4 rounded-xl bg-[#E9F0EB] hover:bg-[#D5E1D8] text-sm font-semibold text-[#0B1F14] cursor-pointer"
           >
-            Close
+            {tr('Close')}
           </button>
           {unsentEntries.length > 0 ? (
             <button
@@ -726,19 +734,19 @@ export function FinalListModal({
               {isOffline ? (
                 <>
                   <CloudOff className="w-4 h-4" aria-hidden="true" />
-                  Save {unsentEntries.length} Unsent to Offline Outbox
+                  {tr(`Save ${unsentEntries.length} Unsent to Offline Outbox`)}
                 </>
               ) : (
                 <>
                   <Send className="w-4 h-4" aria-hidden="true" />
-                  Send {unsentEntries.length} Unsent to Trader
+                  {tr(`Send ${unsentEntries.length} Unsent to Trader`)}
                 </>
               )}
             </button>
           ) : (
             <div className="flex-1 min-h-[46px] px-4 rounded-xl bg-[#E1EEE5] text-[#0D4A2B] text-sm font-semibold flex items-center justify-center gap-2">
               <Check className="w-4 h-4" aria-hidden="true" />
-              All today&apos;s entries already sent
+              {tr("All today's entries already sent")}
             </div>
           )}
         </div>

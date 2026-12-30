@@ -10,6 +10,7 @@ import {
 } from '../../utils/calculations';
 import { Modal } from '../ui/Modal';
 import { ProduceImage } from '../ui/ProduceImage';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface AddCollectionModalProps {
   open: boolean;
@@ -45,6 +46,7 @@ export function AddCollectionModal({
   onAddFarmer,
   onSave,
 }: AddCollectionModalProps) {
+  const { tr } = useLanguage();
   const [farmerId, setFarmerId] = useState(defaultFarmerId || farmers[0]?.id || '');
   const [productId, setProductId] = useState(defaultProductId || products[0]?.id || '');
   const [quantityKg, setQuantityKg] = useState('');
@@ -88,7 +90,7 @@ export function AddCollectionModal({
 
   const handleQuickAddFarmer = () => {
     if (!newName.trim()) {
-      setNewFarmerError('Enter the farmer name.');
+      setNewFarmerError(tr('Enter the farmer name.'));
       return;
     }
     const created = onAddFarmer({
@@ -103,7 +105,7 @@ export function AddCollectionModal({
     setNewPhone('');
     setNewFarmerError('');
     setError('');
-    setAddedNotice(`Added ${created.name} — ready to record.`);
+    setAddedNotice(tr(`Added ${created.name} — ready to record.`));
   };
 
   const qtyNum = Number(quantityKg);
@@ -116,19 +118,19 @@ export function AddCollectionModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!farmerId) {
-      setError('Please select a farmer.');
+      setError(tr('Please select a farmer.'));
       return;
     }
     if (!productId) {
-      setError('Please select a vegetable or fruit.');
+      setError(tr('Please select a vegetable or fruit.'));
       return;
     }
     if (!Number.isFinite(qtyNum) || qtyNum <= 0) {
-      setError('Enter a valid quantity in kilograms.');
+      setError(tr('Enter a valid quantity in kilograms.'));
       return;
     }
     if (!Number.isFinite(priceNum) || priceNum <= 0) {
-      setError('Enter a valid price per kilogram in LKR.');
+      setError(tr('Enter a valid price per kilogram in LKR.'));
       return;
     }
 
@@ -148,7 +150,7 @@ export function AddCollectionModal({
       open={open}
       onClose={onClose}
       title={t.recordCollection}
-      subtitle="Enter weight and agreed farm price. Total updates automatically."
+      subtitle={tr('Enter weight and agreed farm price. Total updates automatically.')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2.5">
@@ -157,7 +159,7 @@ export function AddCollectionModal({
               htmlFor="col-farmer"
               className="block text-sm font-semibold text-[#0B1F14]"
             >
-              Farmer
+              {tr('Farmer')}
             </label>
             <button
               type="button"
@@ -171,7 +173,7 @@ export function AddCollectionModal({
               {showNewFarmer ? (
                 <>
                   <X className="w-3.5 h-3.5" aria-hidden="true" />
-                  Close
+                  {tr('Close')}
                 </>
               ) : (
                 <>
@@ -189,7 +191,7 @@ export function AddCollectionModal({
                   htmlFor="quick-farmer-name"
                   className="block text-xs font-semibold text-[#0B1F14] mb-1"
                 >
-                  Farmer name <span className="text-[#A32020]">*</span>
+                  {tr('Farmer name')} <span className="text-[#A32020]">*</span>
                 </label>
                 <input
                   id="quick-farmer-name"
@@ -200,7 +202,7 @@ export function AddCollectionModal({
                     setNewName(e.target.value);
                     setNewFarmerError('');
                   }}
-                  placeholder="Enter farmer name"
+                  placeholder={tr('Enter farmer name')}
                   className="w-full min-h-[44px] px-3 rounded-xl bg-white border border-[#BFD0C3] text-sm text-[#0B1F14] focus:outline-none focus:border-[#0D4A2B]"
                 />
               </div>
@@ -210,7 +212,7 @@ export function AddCollectionModal({
                   htmlFor="quick-farmer-village"
                   className="block text-xs font-semibold text-[#0B1F14] mb-1"
                 >
-                  Village <span className="font-normal text-[#526A5B]">(optional)</span>
+                  {tr('Village')} <span className="font-normal text-[#526A5B]">({tr('optional')})</span>
                 </label>
                 {suggestedVillages.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mb-2">
@@ -238,7 +240,7 @@ export function AddCollectionModal({
                   type="text"
                   value={newVillage}
                   onChange={(e) => setNewVillage(e.target.value)}
-                  placeholder="Tap above or type village"
+                  placeholder={tr('Tap above or type village')}
                   className="w-full min-h-[42px] px-3 rounded-xl bg-white border border-[#BFD0C3] text-sm text-[#0B1F14] focus:outline-none focus:border-[#0D4A2B]"
                 />
               </div>
@@ -248,7 +250,7 @@ export function AddCollectionModal({
                   htmlFor="quick-farmer-phone"
                   className="block text-xs font-semibold text-[#0B1F14] mb-1"
                 >
-                  Phone <span className="font-normal text-[#526A5B]">(optional)</span>
+                  {tr('Phone')} <span className="font-normal text-[#526A5B]">({tr('optional')})</span>
                 </label>
                 <input
                   id="quick-farmer-phone"
@@ -256,7 +258,7 @@ export function AddCollectionModal({
                   inputMode="tel"
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="e.g. 071 234 5678"
+                  placeholder={tr('e.g. 071 234 5678')}
                   className="w-full min-h-[42px] px-3 rounded-xl bg-white border border-[#BFD0C3] text-sm text-[#0B1F14] tabular-nums focus:outline-none focus:border-[#0D4A2B]"
                 />
               </div>
@@ -273,7 +275,7 @@ export function AddCollectionModal({
                 className="w-full min-h-[44px] px-4 rounded-xl bg-[#0D4A2B] hover:bg-[#09361F] text-white text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Check className="w-4 h-4" aria-hidden="true" />
-                Add & Select Farmer
+                {tr('Add & Select Farmer')}
               </button>
             </div>
           ) : (
@@ -303,7 +305,7 @@ export function AddCollectionModal({
 
         <div>
           <span className="block text-sm font-semibold text-[#0B1F14] mb-2">
-            Product
+            {tr('Product')}
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
             {products.map((p) => {
@@ -338,7 +340,7 @@ export function AddCollectionModal({
               htmlFor="col-qty"
               className="block text-sm font-semibold text-[#0B1F14] mb-1.5"
             >
-              Quantity (kg)
+              {tr('Quantity (kg)')}
             </label>
             <input
               id="col-qty"
@@ -346,7 +348,7 @@ export function AddCollectionModal({
               step="0.5"
               min="0"
               inputMode="decimal"
-              placeholder="e.g. 45"
+              placeholder={tr('e.g. 45')}
               value={quantityKg}
               onChange={(e) => {
                 setQuantityKg(e.target.value);
@@ -360,7 +362,7 @@ export function AddCollectionModal({
               htmlFor="col-price"
               className="block text-sm font-semibold text-[#0B1F14] mb-1.5"
             >
-              Price / kg (Rs.)
+              {tr('Price / kg (Rs.)')}
             </label>
             <input
               id="col-price"
@@ -368,7 +370,7 @@ export function AddCollectionModal({
               step="5"
               min="0"
               inputMode="decimal"
-              placeholder="e.g. 240"
+              placeholder={tr('e.g. 240')}
               value={pricePerKg}
               onChange={(e) => {
                 setPricePerKg(e.target.value);
@@ -384,7 +386,7 @@ export function AddCollectionModal({
             htmlFor="col-date"
             className="block text-sm font-semibold text-[#0B1F14] mb-1.5"
           >
-            Collection date
+            {tr('Collection date')}
           </label>
           <input
             id="col-date"
@@ -400,12 +402,12 @@ export function AddCollectionModal({
             htmlFor="col-notes"
             className="block text-sm font-semibold text-[#0B1F14] mb-1.5"
           >
-            Notes (optional)
+            {tr('Notes (optional)')}
           </label>
           <input
             id="col-notes"
             type="text"
-            placeholder="Crate count, quality grade..."
+            placeholder={tr('Crate count, quality grade...')}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             className="w-full min-h-[46px] px-3.5 rounded-xl bg-white border border-[#BFD0C3] text-[#0B1F14] text-sm"
@@ -413,7 +415,7 @@ export function AddCollectionModal({
         </div>
 
         <div className="flex items-center justify-between p-4 rounded-xl bg-[#E1EEE5]">
-          <span className="text-sm font-semibold text-[#0B1F14]">Auto-calculated total</span>
+          <span className="text-sm font-semibold text-[#0B1F14]">{tr('Auto-calculated total')}</span>
           <span className="text-2xl font-bold text-[#0D4A2B] tabular-nums">
             {formatLKR(total)}
           </span>

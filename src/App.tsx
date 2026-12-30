@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { AlertCircle, Globe, LogOut, X } from 'lucide-react';
 import { INITIAL_MARKETS } from './data/seedData';
 import { TRANSLATIONS } from './data/translations';
+import { translatePhrase } from './data/uiPhrases';
 import { useAuth } from './contexts/AuthContext';
+import { LanguageProvider } from './contexts/LanguageContext';
 import { useLankaGoviStore } from './hooks/useLankaGoviStore';
 import type { AppRole, Language } from './types';
 import { CollectorApp } from './components/collector/CollectorApp';
@@ -40,7 +42,9 @@ export default function App() {
     isSuspended: auth.isSuspended,
   });
 
-  const t = TRANSLATIONS[store.state.language];
+  const language = store.state.language;
+  const t = TRANSLATIONS[language];
+  const tr = (text: string) => translatePhrase(language, text);
 
   const availableMarkets =
     store.state.markets.length > 0
@@ -51,56 +55,62 @@ export default function App() {
 
   if (!auth.authReady) {
     return (
-      <OpeningScreen
-        mode="loading"
-        language={store.state.language}
-        tagline={t.tagline}
-        markets={availableMarkets}
-        onLanguageChange={store.setLanguage}
-        onSignIn={(id, pw) => auth.signIn(id, pw)}
-        onRegister={(input) => auth.register(input)}
-        onSignOut={() => void auth.signOutUser()}
-      />
+      <LanguageProvider language={language} setLanguage={store.setLanguage}>
+        <OpeningScreen
+          mode="loading"
+          language={language}
+          tagline={t.tagline}
+          markets={availableMarkets}
+          onLanguageChange={store.setLanguage}
+          onSignIn={(id, pw) => auth.signIn(id, pw)}
+          onRegister={(input) => auth.register(input)}
+          onSignOut={() => void auth.signOutUser()}
+        />
+      </LanguageProvider>
     );
   }
 
   if (!auth.user) {
     return (
-      <OpeningScreen
-        mode="signed_out"
-        language={store.state.language}
-        tagline={t.tagline}
-        markets={availableMarkets}
-        needsAdminSetup={auth.needsAdminSetup}
-        authBusy={auth.authBusy}
-        authError={auth.authError}
-        authNotice={auth.authNotice}
-        onClearMessages={() => {
-          auth.clearAuthError();
-          auth.clearAuthNotice();
-        }}
-        onLanguageChange={store.setLanguage}
-        onSignIn={(id, pw) => auth.signIn(id, pw)}
-        onRegister={(input) => auth.register(input)}
-        onSetupAdmin={(input) => auth.setupAdmin(input)}
-        onSignOut={() => void auth.signOutUser()}
-      />
+      <LanguageProvider language={language} setLanguage={store.setLanguage}>
+        <OpeningScreen
+          mode="signed_out"
+          language={language}
+          tagline={t.tagline}
+          markets={availableMarkets}
+          needsAdminSetup={auth.needsAdminSetup}
+          authBusy={auth.authBusy}
+          authError={auth.authError}
+          authNotice={auth.authNotice}
+          onClearMessages={() => {
+            auth.clearAuthError();
+            auth.clearAuthNotice();
+          }}
+          onLanguageChange={store.setLanguage}
+          onSignIn={(id, pw) => auth.signIn(id, pw)}
+          onRegister={(input) => auth.register(input)}
+          onSetupAdmin={(input) => auth.setupAdmin(input)}
+          onSignOut={() => void auth.signOutUser()}
+        />
+      </LanguageProvider>
     );
   }
 
   if (auth.isSuspended) {
     return (
-      <OpeningScreen
-        mode="suspended"
-        language={store.state.language}
-        tagline={t.tagline}
-        markets={availableMarkets}
-        userLabel={auth.user.phoneNumber || auth.user.email || auth.user.displayName}
-        onLanguageChange={store.setLanguage}
-        onSignIn={(id, pw) => auth.signIn(id, pw)}
-        onRegister={(input) => auth.register(input)}
-        onSignOut={() => void auth.signOutUser()}
-      />
+      <LanguageProvider language={language} setLanguage={store.setLanguage}>
+        <OpeningScreen
+          mode="suspended"
+          language={language}
+          tagline={t.tagline}
+          markets={availableMarkets}
+          userLabel={auth.user.phoneNumber || auth.user.email || auth.user.displayName}
+          onLanguageChange={store.setLanguage}
+          onSignIn={(id, pw) => auth.signIn(id, pw)}
+          onRegister={(input) => auth.register(input)}
+          onSignOut={() => void auth.signOutUser()}
+        />
+      </LanguageProvider>
     );
   }
 
@@ -125,6 +135,7 @@ export default function App() {
   ];
 
   return (
+    <LanguageProvider language={language} setLanguage={store.setLanguage}>
     <div className="min-h-screen bg-[#F4F7F4] text-[#0B1F14] flex flex-col">
       {/* Compact Sticky Top Bar (<= 56px on mobile) */}
       <header className="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-md border-b border-[#D2DFD5]">
@@ -145,7 +156,7 @@ export default function App() {
           {auth.isAdmin ? (
             <div
               role="tablist"
-              aria-label="Workspace role"
+              aria-label={tr('Workspace role')}
               className="flex items-center gap-0.5 sm:gap-1 p-0.5 sm:p-1 bg-[#EAF1EC] rounded-xl shrink-0"
             >
               {roles.map((item) => {
@@ -178,7 +189,7 @@ export default function App() {
             type="button"
             onClick={() => setSettingsOpen((prev) => !prev)}
             aria-expanded={settingsOpen}
-            aria-label="Account, profile photo, language and settings"
+            aria-label={tr('Account, profile photo, language and settings')}
             className="min-h-[38px] min-w-[38px] pl-1 pr-2 sm:pr-2.5 rounded-xl border border-[#D2DFD5] bg-white hover:bg-[#F4F7F4] text-xs font-bold text-[#0B1F14] flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <UserAvatar
@@ -205,7 +216,7 @@ export default function App() {
                     {auth.user.phoneNumber || auth.user.email}
                   </p>
                   <p className="text-[11px] font-semibold text-[#0D4A2B] mt-0.5 capitalize">
-                    {auth.isAdmin ? 'Admin' : activeRole} · {auth.profile?.status || 'approved'}
+                    {tr(auth.isAdmin ? 'Admin' : activeRole)} · {tr(auth.profile?.status || 'approved')}
                   </p>
                 </div>
                 <AvatarPicker
@@ -217,7 +228,7 @@ export default function App() {
                 />
               </div>
               <div>
-                <p className="text-xs font-semibold text-[#3F5749] mb-1.5">Language</p>
+                <p className="text-xs font-semibold text-[#3F5749] mb-1.5">{tr('Language')}</p>
                 <div className="grid grid-cols-3 gap-1.5">
                   {languages.map((lang) => (
                     <button
@@ -249,7 +260,7 @@ export default function App() {
                   className="w-full min-h-[40px] px-3 rounded-lg bg-[#FDE8E8]/70 hover:bg-[#FDE8E8] text-xs font-semibold text-[#A32020] flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                  Sign out
+                  {tr('Sign out')}
                 </button>
               </div>
             </div>
@@ -270,7 +281,7 @@ export default function App() {
             <button
               type="button"
               onClick={store.clearStoreError}
-              aria-label="Dismiss error message"
+              aria-label={tr('Dismiss error message')}
               className="p-1 rounded-lg hover:bg-[#F5C2C2]/50 shrink-0 cursor-pointer"
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -339,5 +350,6 @@ export default function App() {
         </div>
       </footer>
     </div>
+    </LanguageProvider>
   );
 }

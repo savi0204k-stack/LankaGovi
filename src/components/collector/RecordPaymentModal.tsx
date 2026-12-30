@@ -3,6 +3,7 @@ import type { Translations } from '../../data/translations';
 import type { PaymentMethod } from '../../types';
 import { formatLKR } from '../../utils/calculations';
 import { Modal } from '../ui/Modal';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface RecordPaymentModalProps {
   open: boolean;
@@ -33,6 +34,7 @@ export function RecordPaymentModal({
   t,
   onConfirm,
 }: RecordPaymentModalProps) {
+  const { tr } = useLanguage();
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [reference, setReference] = useState('');
@@ -61,12 +63,12 @@ export function RecordPaymentModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isOffline) {
-      setError('Connect to the internet before recording payments so records are never falsely marked settled.');
+      setError(tr('Connect to the internet before recording payments so records are never falsely marked settled.'));
       return;
     }
     const num = Number(amount);
     if (!Number.isFinite(num) || num <= 0) {
-      setError('Enter a valid payment amount greater than 0.');
+      setError(tr('Enter a valid payment amount greater than 0.'));
       return;
     }
     setSaving(true);
@@ -81,7 +83,7 @@ export function RecordPaymentModal({
         verified: isDigital ? false : true,
       });
       if (res && !res.ok) {
-        setError(res.error || 'Could not record payment. Please try again.');
+        setError(tr(res.error || 'Could not record payment. Please try again.'));
         return;
       }
       onClose();
@@ -95,31 +97,31 @@ export function RecordPaymentModal({
       open={open}
       onClose={onClose}
       title={title}
-      subtitle={`${direction === 'collector_to_farmer' ? 'Paying farmer' : 'Payment party'}: ${partyName}`}
+      subtitle={`${tr(direction === 'collector_to_farmer' ? 'Paying farmer' : 'Payment party')}: ${partyName}`}
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         {isOffline && (
           <p role="alert" className="text-xs font-semibold text-[#6E4100] bg-[#FDF1D6] border border-[#EBD197] px-3.5 py-2.5 rounded-xl">
-            You are currently offline. Connect to the internet to record or verify financial payments safely.
+            {tr('You are currently offline. Connect to the internet to record or verify financial payments safely.')}
           </p>
         )}
 
         {maxSuggested > 0 && (
           <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#F4F7F4] border border-[#D2DFD5]">
-            <span className="text-sm text-[#3F5749]">Remaining balance</span>
+            <span className="text-sm text-[#3F5749]">{tr('Remaining balance')}</span>
             <button
               type="button"
               onClick={() => setAmount(String(Math.round(maxSuggested)))}
               className="text-sm font-bold text-[#0D4A2B] hover:underline tabular-nums cursor-pointer"
             >
-              Pay full {formatLKR(maxSuggested)}
+              {tr('Pay full')} {formatLKR(maxSuggested)}
             </button>
           </div>
         )}
 
         <div>
           <label htmlFor="pay-amount" className="block text-sm font-semibold text-[#0B1F14] mb-1.5">
-            Amount (Rs.)
+            {tr('Amount (Rs.)')}
           </label>
           <input
             id="pay-amount"
@@ -132,22 +134,22 @@ export function RecordPaymentModal({
               setAmount(e.target.value);
               setError('');
             }}
-            placeholder="e.g. 5000"
+            placeholder={tr('e.g. 5000')}
             className="w-full min-h-[48px] px-3.5 rounded-xl bg-white border border-[#BFD0C3] text-[#0B1F14] text-lg font-bold tabular-nums"
           />
         </div>
 
         <div>
           <span className="block text-sm font-semibold text-[#0B1F14] mb-1.5">
-            Payment method
+            {tr('Payment method')}
           </span>
           <div className="grid grid-cols-2 gap-2">
             {(
               [
-                ['cash', 'Cash'],
-                ['bank_transfer', 'Bank Transfer'],
-                ['mobile_pay', 'Mobile Pay'],
-                ['cheque', 'Cheque'],
+                ['cash', tr('Cash')],
+                ['bank_transfer', tr('Bank Transfer')],
+                ['mobile_pay', tr('Mobile Pay')],
+                ['cheque', tr('Cheque')],
               ] as [PaymentMethod, string][]
             ).map(([value, label]) => (
               <button
@@ -169,14 +171,14 @@ export function RecordPaymentModal({
         {isDigital && (
           <div className="p-3.5 rounded-xl bg-[#FDF1D6] border border-[#EBD197]">
             <p className="text-xs font-medium text-[#5E3800] leading-relaxed">
-              Digital transfers are saved as <strong>Pending verification</strong> first and will not reduce the settled balance until confirmed via <strong>Verify transfer</strong> once the receipt arrives.
+              {tr('Digital transfers are saved as Pending verification first and will not reduce the settled balance until confirmed via Verify transfer once the receipt arrives.')}
             </p>
           </div>
         )}
 
         <div>
           <label htmlFor="pay-ref" className="block text-sm font-semibold text-[#0B1F14] mb-1.5">
-            Reference number (optional)
+            {tr('Reference number (optional)')}
           </label>
           <input
             id="pay-ref"
@@ -191,7 +193,7 @@ export function RecordPaymentModal({
 
         <div>
           <label htmlFor="pay-note" className="block text-sm font-semibold text-[#0B1F14] mb-1.5">
-            Note (optional)
+            {tr('Note (optional)')}
           </label>
           <input
             id="pay-note"
@@ -199,7 +201,7 @@ export function RecordPaymentModal({
             maxLength={240}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Part payment for morning load"
+            placeholder={tr('Part payment for morning load')}
             className="w-full min-h-[46px] px-3.5 rounded-xl bg-white border border-[#BFD0C3] text-[#0B1F14] text-sm"
           />
         </div>
@@ -224,7 +226,7 @@ export function RecordPaymentModal({
             disabled={saving || isOffline}
             className="min-h-[48px] px-4 rounded-xl bg-[#0D4A2B] text-white text-base font-semibold hover:bg-[#09361F] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {saving ? 'Saving…' : t.save}
+            {saving ? tr('Saving…') : t.save}
           </button>
         </div>
       </form>

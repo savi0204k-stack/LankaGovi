@@ -14,6 +14,7 @@ import {
   formatLKR,
 } from '../../utils/calculations';
 import { PaymentStatusBadge } from '../ui/StatusText';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface CollectorPaymentsProps {
   trader: TraderRelationship;
@@ -42,6 +43,7 @@ export function CollectorPayments({
   onRecordTraderReceipt,
   onConfirmDigitalTx,
 }: CollectorPaymentsProps) {
+  const { tr } = useLanguage();
   const [category, setCategory] = useState<'trader' | 'farmers'>('trader');
 
   const traderRemaining = Math.max(0, totalTraderOwed - totalTraderReceived);
@@ -63,16 +65,16 @@ export function CollectorPayments({
   const totalFarmersRemaining = farmerBalances.reduce((s, fb) => s + fb.remaining, 0);
 
   const traderChartData = [
-    { name: 'Received', value: totalTraderReceived, color: '#0D4A2B' },
+    { name: tr('Received'), value: totalTraderReceived, color: '#0D4A2B' },
     ...(traderPendingDigital > 0
-      ? [{ name: 'Pending verification', value: traderPendingDigital, color: '#D98E04' }]
+      ? [{ name: tr('Pending verification'), value: traderPendingDigital, color: '#D98E04' }]
       : []),
-    { name: 'Remaining owed', value: Math.max(0, traderRemaining - traderPendingDigital), color: '#DC5349' },
+    { name: tr('Remaining owed'), value: Math.max(0, traderRemaining - traderPendingDigital), color: '#DC5349' },
   ].filter((d) => d.value > 0);
 
   const farmerChartData = [
-    { name: 'Paid to farmers', value: totalFarmersPaid, color: '#0D4A2B' },
-    { name: 'Remaining due', value: totalFarmersRemaining, color: '#DC5349' },
+    { name: tr('Paid to farmers'), value: totalFarmersPaid, color: '#0D4A2B' },
+    { name: tr('Remaining due'), value: totalFarmersRemaining, color: '#DC5349' },
   ].filter((d) => d.value > 0);
 
   const activeDonut = category === 'trader' ? traderChartData : farmerChartData;
@@ -92,7 +94,7 @@ export function CollectorPayments({
           {t.navPayments}
         </h1>
         <p className="text-sm text-[#3F5749] mt-0.5">
-          Visual cash flow & separate ledger · Editing collections never erases past payments
+          {tr('Visual cash flow & separate ledger · Editing collections never erases past payments')}
         </p>
       </div>
 
@@ -126,7 +128,7 @@ export function CollectorPayments({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <div className="lg:col-span-5 bg-white rounded-2xl p-5 border border-[#D2DFD5] flex flex-col items-center justify-center">
           <p className="text-sm font-bold text-[#0B1F14] self-start mb-1">
-            {category === 'trader' ? 'Trader payout progress' : 'Farmer settlement progress'}
+            {tr(category === 'trader' ? 'Trader payout progress' : 'Farmer settlement progress')}
           </p>
           <div className="relative w-full h-48 flex items-center justify-center">
             {activeDonut.length > 0 ? (
@@ -144,7 +146,7 @@ export function CollectorPayments({
                       <Cell key={idx} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(val: unknown) => [formatLKR(Number(val)), 'Amount']} />
+                  <Tooltip formatter={(val: unknown) => [formatLKR(Number(val)), tr('Amount')]} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
@@ -158,7 +160,7 @@ export function CollectorPayments({
                 {paidPercent}%
               </span>
               <span className="text-xs font-medium text-[#3F5749]">
-                {activeDonut.length > 0 ? 'Settled' : 'No activity'}
+                {tr(activeDonut.length > 0 ? 'Settled' : 'No activity')}
               </span>
             </div>
           </div>
@@ -185,7 +187,7 @@ export function CollectorPayments({
                   <h2 className="text-xl font-bold text-[#0B1F14] mt-0.5">
                     {trader.traderName
                       ? `${trader.traderName}${trader.stallNumber ? ` · ${trader.stallNumber}` : ''}`
-                      : 'Trader not configured yet'}
+                      : tr('Trader not configured yet')}
                   </h2>
                 </div>
                 <PaymentStatusBadge status={traderStatus} t={t} />
@@ -225,11 +227,11 @@ export function CollectorPayments({
                     className="min-h-[48px] px-5 rounded-xl bg-[#0D4A2B] text-white text-sm font-semibold hover:bg-[#09361F] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Plus className="w-4 h-4" aria-hidden="true" />
-                    Record Received Payment
+                    {tr('Record Received Payment')}
                   </button>
                   {isOffline && (
                     <span className="text-xs font-medium text-[#8C5200]">
-                      Go online to record or verify payments.
+                      {tr('Go online to record or verify payments.')}
                     </span>
                   )}
                 </div>
@@ -238,9 +240,9 @@ export function CollectorPayments({
           ) : (
             <>
               <div>
-                <p className="text-xs font-medium text-[#3F5749]">All village farmers</p>
+                <p className="text-xs font-medium text-[#3F5749]">{tr('All village farmers')}</p>
                 <h2 className="text-xl font-bold text-[#0B1F14] mt-0.5">
-                  {farmerBalances.filter((f) => f.remaining > 0).length} farmers awaiting full settlement
+                  {tr(`${farmerBalances.filter((f) => f.remaining > 0).length} farmers awaiting full settlement`)}
                 </h2>
               </div>
 
@@ -280,7 +282,7 @@ export function CollectorPayments({
             <h3 className="text-base font-bold text-[#0B1F14]">{t.paymentHistory}</h3>
           </div>
           {traderHistory.length === 0 ? (
-            <p className="p-6 text-sm text-[#3F5749]">No trader payments recorded yet.</p>
+            <p className="p-6 text-sm text-[#3F5749]">{tr('No trader payments recorded yet.')}</p>
           ) : (
             <div className="divide-y divide-[#E3ECE5]">
               {traderHistory.map((tx) => (
@@ -290,7 +292,7 @@ export function CollectorPayments({
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[#0B1F14]">
-                      {tx.method.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase())} ·{' '}
+                      {tr(tx.method.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase()))} ·{' '}
                       <span className="tabular-nums">{tx.reference}</span>
                     </p>
                     <p className="text-xs text-[#3F5749] mt-0.5 tabular-nums">
@@ -301,7 +303,7 @@ export function CollectorPayments({
                     {tx.verified ? (
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D4A2B]">
                         <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        Verified
+                        {tr('Verified')}
                       </span>
                     ) : (
                       <button
@@ -311,7 +313,7 @@ export function CollectorPayments({
                         className="min-h-[36px] px-3 rounded-lg bg-[#FDF1D6] text-[#8C5200] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                        Verify transfer
+                        {tr('Verify transfer')}
                       </button>
                     )}
                     <span className="text-base font-bold text-[#0B1F14] tabular-nums">
@@ -328,7 +330,7 @@ export function CollectorPayments({
           <div className="space-y-3">
             {farmerBalances.length === 0 ? (
               <div className="bg-white rounded-2xl p-6 border border-[#D2DFD5] text-sm text-[#3F5749]">
-                No farmers recorded yet. Add farmers or record a collection to track payouts here.
+                {tr('No farmers recorded yet. Add farmers or record a collection to track payouts here.')}
               </div>
             ) : (
               farmerBalances.map(({ farmer, totalOwed, totalPaid, remaining, status }) => {
@@ -398,11 +400,11 @@ export function CollectorPayments({
           <div className="bg-white rounded-2xl border border-[#D2DFD5] overflow-hidden">
             <div className="px-5 py-4 border-b border-[#E3ECE5]">
               <h3 className="text-base font-bold text-[#0B1F14]">
-                Recent farmer payouts
+                {tr('Recent farmer payouts')}
               </h3>
             </div>
             {farmerHistory.length === 0 ? (
-              <p className="p-6 text-sm text-[#3F5749]">No farmer payouts recorded yet.</p>
+              <p className="p-6 text-sm text-[#3F5749]">{tr('No farmer payouts recorded yet.')}</p>
             ) : (
               <div className="divide-y divide-[#E3ECE5]">
                 {farmerHistory.map((tx) => (
@@ -410,7 +412,7 @@ export function CollectorPayments({
                     <div>
                       <p className="text-sm font-semibold text-[#0B1F14]">{tx.partyName}</p>
                       <p className="text-xs text-[#3F5749] tabular-nums">
-                        {tx.date} · {tx.method.replace('_', ' ')} · {tx.reference}
+                        {tx.date} · {tr(tx.method.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase()))} · {tx.reference}
                       </p>
                     </div>
                     <div className="text-right">
@@ -424,7 +426,7 @@ export function CollectorPayments({
                           onClick={() => onConfirmDigitalTx(tx.id)}
                           className="text-xs font-semibold text-[#8C5200] underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          Verify transfer
+                          {tr('Verify transfer')}
                         </button>
                       )}
                     </div>

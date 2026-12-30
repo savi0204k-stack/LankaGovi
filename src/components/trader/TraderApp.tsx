@@ -50,6 +50,7 @@ import { TraderProfileModal } from '../ui/TraderProfileModal';
 import { CollectionStatusLabel, PaymentStatusBadge } from '../ui/StatusText';
 import { UserAvatar } from '../ui/UserAvatar';
 import { RecordPaymentModal } from '../collector/RecordPaymentModal';
+import { useLanguage } from '../../contexts/LanguageContext';
 import type { TraderRelationship } from '../../types';
 
 interface TraderAppProps {
@@ -106,6 +107,7 @@ export function TraderApp({
   onConfirmDigitalTx,
   onAddNotice,
 }: TraderAppProps) {
+  const { language, tr } = useLanguage();
   const [activeTab, setActiveTab] = useState<TraderTab>('home');
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [collectorSearch, setCollectorSearch] = useState('');
@@ -240,11 +242,14 @@ export function TraderApp({
     setProductFilter('all');
   };
 
-  const getProductName = (id: string) =>
-    state.products.find((p) => p.id === id)?.nameEn ?? id;
+  const getProductName = (id: string) => {
+    const p = state.products.find((item) => item.id === id);
+    if (!p) return id;
+    return language === 'si' ? p.nameSi : language === 'ta' ? p.nameTa : p.nameEn;
+  };
 
   const showNotice = (msg: string) => {
-    setFeedback(msg);
+    setFeedback(tr(msg));
     setTimeout(() => setFeedback(null), 4000);
   };
 
@@ -389,18 +394,18 @@ export function TraderApp({
   };
 
   const tabs: { id: TraderTab; label: string; icon: typeof Home }[] = [
-    { id: 'home', label: 'Home', icon: Home },
-    { id: 'collections', label: 'Collections', icon: PackageCheck },
-    { id: 'sales', label: 'Sales', icon: ShoppingBag },
-    { id: 'payments', label: 'Payments', icon: Wallet },
-    { id: 'notices', label: 'Notices', icon: Bell },
+    { id: 'home', label: tr('Home'), icon: Home },
+    { id: 'collections', label: tr('Collections'), icon: PackageCheck },
+    { id: 'sales', label: tr('Sales'), icon: ShoppingBag },
+    { id: 'payments', label: tr('Payments'), icon: Wallet },
+    { id: 'notices', label: tr('Notices'), icon: Bell },
   ];
 
   return (
     <div className="pb-24 md:pb-8">
       {/* Desktop Tabs */}
       <nav
-        aria-label="Trader sections"
+        aria-label={tr('Trader sections')}
         className="hidden md:flex items-center gap-2 mb-6 border-b border-[#D2DFD5] pb-3"
       >
         {tabs.map((tab) => {
@@ -440,12 +445,12 @@ export function TraderApp({
               <button
                 type="button"
                 onClick={() => onUpdateTraderProfile && setProfileModalOpen(true)}
-                aria-label="Update stall details and profile photo"
-                title="Update stall profile photo"
+                aria-label={tr('Update stall details and profile photo')}
+                title={tr('Update stall profile photo')}
                 className="rounded-full shrink-0 cursor-pointer hover:opacity-90"
               >
                 <UserAvatar
-                  name={state.trader.traderName || state.trader.businessName || 'Trader'}
+                  name={state.trader.traderName || state.trader.businessName || tr('Trader')}
                   avatarUrl={traderAvatarUrl || state.trader.avatarUrl}
                   sizeClass="w-12 h-12 sm:w-14 sm:h-14"
                   textClass="text-sm sm:text-base"
@@ -453,11 +458,11 @@ export function TraderApp({
               </button>
               <div className="min-w-0">
                 <p className="text-sm font-medium text-[#3F5749] truncate">
-                  {state.trader.businessName || state.trader.traderName || 'Stall not set up yet'} ·{' '}
-                  {regularMarket?.name || 'Select market'}
+                  {state.trader.businessName || state.trader.traderName || tr('Stall not set up yet')} ·{' '}
+                  {regularMarket?.name || tr('Select market')}
                 </p>
                 <h1 className="text-2xl sm:text-3xl font-bold text-[#0B1F14] mt-0.5">
-                  Trader Workspace
+                  {tr('Trader Workspace')}
                 </h1>
               </div>
             </div>
@@ -468,7 +473,7 @@ export function TraderApp({
                   onClick={() => setProfileModalOpen(true)}
                   className="min-h-[36px] px-3.5 rounded-lg bg-white border border-[#D2DFD5] hover:border-[#0D4A2B] text-xs font-semibold text-[#0B1F14] cursor-pointer whitespace-nowrap"
                 >
-                  {state.trader.traderName ? 'Edit stall details' : 'Set up stall'}
+                  {tr(state.trader.traderName ? 'Edit stall details' : 'Set up stall')}
                 </button>
               )}
               <span
@@ -478,21 +483,21 @@ export function TraderApp({
                     : 'bg-[#FDE8E8] text-[#A32020]'
                 }`}
               >
-                Market status: {regularMarket?.isOpen ? 'Open' : 'Closed'}
+                {tr('Market status:')} {tr(regularMarket?.isOpen ? 'Open' : 'Closed')}
               </span>
             </div>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#D2DFD5]">
-              <p className="text-xs font-medium text-[#3F5749]">Total sales revenue</p>
+              <p className="text-xs font-medium text-[#3F5749]">{tr('Total sales revenue')}</p>
               <p className="text-2xl font-bold text-[#0B1F14] mt-1.5 tabular-nums">
                 {formatLKR(totalSalesRevenue)}
               </p>
-              <p className="text-xs text-[#3F5749] mt-1">Gross before costs</p>
+              <p className="text-xs text-[#3F5749] mt-1">{tr('Gross before costs')}</p>
             </div>
             <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#D2DFD5]">
-              <p className="text-xs font-medium text-[#3F5749]">Estimated profit / loss</p>
+              <p className="text-xs font-medium text-[#3F5749]">{tr('Estimated profit / loss')}</p>
               <p
                 className={`text-2xl font-bold mt-1.5 tabular-nums ${
                   totalSalesProfit >= 0 ? 'text-[#0D4A2B]' : 'text-[#A32020]'
@@ -500,24 +505,24 @@ export function TraderApp({
               >
                 {formatLKR(totalSalesProfit)}
               </p>
-              <p className="text-xs text-[#3F5749] mt-1">After stock & expenses</p>
+              <p className="text-xs text-[#3F5749] mt-1">{tr('After stock & expenses')}</p>
             </div>
             <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#D2DFD5]">
-              <p className="text-xs font-medium text-[#3F5749]">Incoming produce</p>
+              <p className="text-xs font-medium text-[#3F5749]">{tr('Incoming produce')}</p>
               <p className="text-2xl font-bold text-[#0B1F14] mt-1.5 tabular-nums">
                 {formatKg(totalIncomingKg)}
               </p>
               <p className="text-xs text-[#3F5749] mt-1">
-                {activeCollectorsCount} active collectors
+                {tr(`${activeCollectorsCount} active collectors`)}
               </p>
             </div>
             <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#D2DFD5]">
-              <p className="text-xs font-medium text-[#3F5749]">Pending collector payout</p>
+              <p className="text-xs font-medium text-[#3F5749]">{tr('Pending collector payout')}</p>
               <p className="text-2xl font-bold text-[#A32020] mt-1.5 tabular-nums">
                 {formatLKR(settlement.remainingBalance)}
               </p>
               <p className="text-xs text-[#3F5749] mt-1">
-                {state.trader.settlementType.replace('_', ' ')} terms
+                {tr(`${state.trader.settlementType.replace('_', ' ')} terms`)}
               </p>
             </div>
           </div>
@@ -525,18 +530,18 @@ export function TraderApp({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="bg-white rounded-2xl p-5 border border-[#D2DFD5]">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-base font-bold text-[#0B1F14]">Recent incoming loads</h2>
+                <h2 className="text-base font-bold text-[#0B1F14]">{tr('Recent incoming loads')}</h2>
                 <button
                   type="button"
                   onClick={() => setActiveTab('collections')}
                   className="text-sm font-semibold text-[#0D4A2B] hover:underline cursor-pointer"
                 >
-                  Manage all
+                  {tr('Manage all')}
                 </button>
               </div>
               {deliveredStatements.length === 0 ? (
                 <p className="text-sm text-[#3F5749] py-6 text-center">
-                  No incoming collector loads yet. Dispatches sent by collectors will appear here.
+                  {tr('No incoming collector loads yet. Dispatches sent by collectors will appear here.')}
                 </p>
               ) : (
                 <div className="divide-y divide-[#E3ECE5]">
@@ -554,7 +559,7 @@ export function TraderApp({
                             {st.collectorName} · {st.statementCode}
                           </p>
                           <p className="text-xs text-[#3F5749] tabular-nums truncate">
-                            {st.collectorArea || 'Unknown area'} · {st.items.length} products · {st.date}
+                            {st.collectorArea || tr('Unknown area')} · {tr(`${st.items.length} products`)} · {st.date}
                           </p>
                         </div>
                       </div>
@@ -567,36 +572,36 @@ export function TraderApp({
 
             <div className="bg-white rounded-2xl p-5 border border-[#D2DFD5]">
               <div className="flex items-center justify-between mb-2">
-                <h2 className="text-base font-bold text-[#0B1F14]">Revenue vs. cost vs. profit</h2>
+                <h2 className="text-base font-bold text-[#0B1F14]">{tr('Revenue vs. cost vs. profit')}</h2>
                 <button
                   type="button"
                   onClick={() => setActiveTab('sales')}
                   className="text-xs font-semibold text-[#0D4A2B] hover:underline cursor-pointer"
                 >
-                  Open Sales Log
+                  {tr('Open Sales Log')}
                 </button>
               </div>
               <div className="h-44 w-full">
                 {totalSalesRevenue === 0 && totalSalesProfit === 0 ? (
                   <div className="h-full flex items-center justify-center text-sm text-[#3F5749] text-center px-4">
-                    No sales recorded yet. Log wholesale sales to compare revenue, cost, and profit.
+                    {tr('No sales recorded yet. Log wholesale sales to compare revenue, cost, and profit.')}
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={[
                         {
-                          label: 'Gross Sales',
+                          label: tr('Gross Sales'),
                           amount: totalSalesRevenue,
                           color: '#16623B',
                         },
                         {
-                          label: 'Stock + Costs',
+                          label: tr('Stock + Costs'),
                           amount: Math.max(0, totalSalesRevenue - totalSalesProfit),
                           color: '#88A690',
                         },
                         {
-                          label: 'Est. Profit',
+                          label: tr('Est. Profit'),
                           amount: Math.max(0, totalSalesProfit),
                           color: '#0D4A2B',
                         },
@@ -606,7 +611,7 @@ export function TraderApp({
                       <CartesianGrid strokeDasharray="3 3" stroke="#DCE6DE" vertical={false} />
                       <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#3F5749' }} />
                       <YAxis tick={{ fontSize: 11, fill: '#3F5749' }} />
-                      <Tooltip formatter={(val: unknown) => [formatLKR(Number(val)), 'Amount']} />
+                      <Tooltip formatter={(val: unknown) => [formatLKR(Number(val)), tr('Amount')]} />
                       <Bar dataKey="amount" radius={[8, 8, 0, 0]}>
                         <Cell fill="#16623B" />
                         <Cell fill="#88A690" />
@@ -625,13 +630,13 @@ export function TraderApp({
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <h1 className="text-2xl font-bold text-[#0B1F14]">Incoming Collections</h1>
+              <h1 className="text-2xl font-bold text-[#0B1F14]">{tr('Incoming Collections')}</h1>
               <p className="text-sm text-[#3F5749]">
-                Search collectors by name, farming area, or collected vegetables and fruits
+                {tr('Search collectors by name, farming area, or collected vegetables and fruits')}
               </p>
             </div>
             <span className="text-xs font-semibold text-[#3F5749] tabular-nums">
-              Showing {filteredStatements.length} of {deliveredStatements.length} lists
+              {tr(`Showing ${filteredStatements.length} of ${deliveredStatements.length} lists`)}
             </span>
           </div>
 
@@ -642,7 +647,7 @@ export function TraderApp({
                 htmlFor="trader-collector-search"
                 className="block text-[11px] font-semibold text-[#3F5749] mb-1"
               >
-                Search collector, code, area, or item
+                {tr('Search collector, code, area, or item')}
               </label>
               <div className="relative">
                 <Search
@@ -654,7 +659,7 @@ export function TraderApp({
                   type="search"
                   value={collectorSearch}
                   onChange={(e) => setCollectorSearch(e.target.value)}
-                  placeholder="Search collector, area, or produce..."
+                  placeholder={tr('Search collector, area, or produce...')}
                   className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-[#F4F7F4] border border-[#BFD0C3] text-sm text-[#0B1F14] focus:outline-none focus:border-[#0D4A2B]"
                 />
               </div>
@@ -665,7 +670,7 @@ export function TraderApp({
                 htmlFor="trader-area-filter"
                 className="block text-[11px] font-semibold text-[#3F5749] mb-1"
               >
-                Collection area
+                {tr('Collection area')}
               </label>
               <select
                 id="trader-area-filter"
@@ -673,7 +678,7 @@ export function TraderApp({
                 onChange={(e) => setAreaFilter(e.target.value)}
                 className="w-full min-h-[44px] px-3 rounded-xl bg-[#F4F7F4] border border-[#BFD0C3] text-sm text-[#0B1F14] focus:outline-none focus:border-[#0D4A2B]"
               >
-                <option value="all">All areas</option>
+                <option value="all">{tr('All areas')}</option>
                 {availableAreas.map((area) => (
                   <option key={area} value={area}>
                     {area}
@@ -687,7 +692,7 @@ export function TraderApp({
                 htmlFor="trader-item-filter"
                 className="block text-[11px] font-semibold text-[#3F5749] mb-1"
               >
-                Collected produce
+                {tr('Collected produce')}
               </label>
               <select
                 id="trader-item-filter"
@@ -695,10 +700,10 @@ export function TraderApp({
                 onChange={(e) => setProductFilter(e.target.value)}
                 className="w-full min-h-[44px] px-3 rounded-xl bg-[#F4F7F4] border border-[#BFD0C3] text-sm text-[#0B1F14] focus:outline-none focus:border-[#0D4A2B]"
               >
-                <option value="all">All items</option>
+                <option value="all">{tr('All items')}</option>
                 {state.products.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.nameEn}
+                    {language === 'si' ? p.nameSi : language === 'ta' ? p.nameTa : p.nameEn}
                   </option>
                 ))}
               </select>
@@ -709,7 +714,7 @@ export function TraderApp({
                 type="button"
                 onClick={clearStatementFilters}
                 disabled={!hasActiveFilters}
-                aria-label="Clear filters"
+                aria-label={tr('Clear filters')}
                 className={`w-full sm:w-auto min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap transition-colors ${
                   hasActiveFilters
                     ? 'bg-[#E9F0EB] hover:bg-[#D5E1D8] text-[#0B1F14] cursor-pointer'
@@ -717,7 +722,7 @@ export function TraderApp({
                 }`}
               >
                 <X className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span className="sm:hidden">Clear filters</span>
+                <span className="sm:hidden">{tr('Clear filters')}</span>
               </button>
             </div>
           </div>
@@ -725,10 +730,10 @@ export function TraderApp({
           {filteredStatements.length === 0 ? (
             <div className="bg-white rounded-2xl p-8 border border-[#D2DFD5] text-center space-y-3">
               <p className="text-base font-bold text-[#0B1F14]">
-                No collectors match your search
+                {tr('No collectors match your search')}
               </p>
               <p className="text-sm text-[#3F5749]">
-                Try a different area, produce item, or collector name. Unsynced offline lists will appear here after the collector syncs.
+                {tr('Try a different area, produce item, or collector name. Unsynced offline lists will appear here after the collector syncs.')}
               </p>
               {hasActiveFilters && (
                 <button
@@ -736,7 +741,7 @@ export function TraderApp({
                   onClick={clearStatementFilters}
                   className="min-h-[44px] px-4 rounded-xl bg-[#0D4A2B] hover:bg-[#09361F] text-white text-sm font-semibold cursor-pointer"
                 >
-                  Clear filters
+                  {tr('Clear filters')}
                 </button>
               )}
             </div>
@@ -760,16 +765,16 @@ export function TraderApp({
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#3F5749]">
                         <span className="inline-flex items-center gap-1 font-semibold text-[#0D4A2B]">
                           <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                          {stmt.collectorArea || 'Unknown area'}
+                          {stmt.collectorArea || tr('Unknown area')}
                         </span>
                         {stmt.farmerCount !== undefined && (
                           <span className="inline-flex items-center gap-1 tabular-nums">
                             <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            {stmt.farmerCount} farmers
+                            {tr(`${stmt.farmerCount} farmers`)}
                           </span>
                         )}
                         <span className="tabular-nums font-medium">
-                          {formatKg(totalKg)} total
+                          {formatKg(totalKg)} {tr('total')}
                         </span>
                         <span className="tabular-nums">
                           {stmt.statementCode} ·{' '}
@@ -822,9 +827,9 @@ export function TraderApp({
                             </span>
                           </div>
                           <span className="text-[#3F5749] tabular-nums shrink-0">
-                            Sent: <strong className="text-[#0B1F14]">{formatKg(item.sentKg)}</strong>
-                            {item.receivedKg !== undefined && ` · Rcvd: ${formatKg(item.receivedKg)}`}
-                            {item.qualityGrade && ` · Grade ${item.qualityGrade}`}
+                            {tr('Sent:')} <strong className="text-[#0B1F14]">{formatKg(item.sentKg)}</strong>
+                            {item.receivedKg !== undefined && ` · ${tr('Rcvd:')} ${formatKg(item.receivedKg)}`}
+                            {item.qualityGrade && ` · ${tr('Grade')} ${item.qualityGrade}`}
                           </span>
                         </div>
                       );
@@ -833,7 +838,7 @@ export function TraderApp({
 
                   {stmt.discrepancyNote && (
                     <p className="mt-3 text-xs font-medium text-[#A32020] bg-[#FDE8E8] px-3 py-2 rounded-lg">
-                      Discrepancy: {stmt.discrepancyNote}
+                      {tr('Discrepancy:')} {stmt.discrepancyNote}
                     </p>
                   )}
 
@@ -855,7 +860,7 @@ export function TraderApp({
                         className="min-h-[44px] px-4 rounded-xl bg-[#0D4A2B] text-white text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
                       >
                         <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                        Confirm Received
+                        {tr('Confirm Received')}
                       </button>
                     )}
                     {stmt.status !== 'confirmed' ? (
@@ -865,9 +870,9 @@ export function TraderApp({
                         className="min-h-[44px] px-4 rounded-xl bg-[#FDE8E8] text-[#A32020] text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
                       >
                         <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-                        {stmt.status === 'discrepancy'
+                        {tr(stmt.status === 'discrepancy'
                           ? 'Update Damage / Photos'
-                          : 'Report Discrepancy'}
+                          : 'Report Discrepancy')}
                       </button>
                     ) : (
                       <button
@@ -877,8 +882,8 @@ export function TraderApp({
                       >
                         <Camera className="w-4 h-4 text-[#0D4A2B]" aria-hidden="true" />
                         {stmt.damageImages && stmt.damageImages.length > 0
-                          ? `Edit Damage Photos (${stmt.damageImages.length})`
-                          : 'Add Damage Photos (Optional)'}
+                          ? `${tr('Edit Damage Photos')} (${stmt.damageImages.length})`
+                          : tr('Add Damage Photos (Optional)')}
                       </button>
                     )}
                   </div>
@@ -893,9 +898,9 @@ export function TraderApp({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold text-[#0B1F14]">Sales & Profit Log</h1>
+              <h1 className="text-2xl font-bold text-[#0B1F14]">{tr('Sales & Profit Log')}</h1>
               <p className="text-sm text-[#3F5749]">
-                Gross sales {formatLKR(totalSalesRevenue)} · Est. profit{' '}
+                {tr('Gross sales')} {formatLKR(totalSalesRevenue)} · {tr('Est. profit')}{' '}
                 <strong className="text-[#0D4A2B]">{formatLKR(totalSalesProfit)}</strong>
               </p>
             </div>
@@ -905,7 +910,7 @@ export function TraderApp({
               className="min-h-[48px] px-4 rounded-xl bg-[#0D4A2B] text-white text-sm font-semibold flex items-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
-              Record Sale
+              {tr('Record Sale')}
             </button>
           </div>
 
@@ -913,19 +918,19 @@ export function TraderApp({
             <table className="w-full text-left text-sm min-w-[600px]">
               <thead className="bg-[#F4F7F4] border-b border-[#D2DFD5] text-xs font-semibold text-[#3F5749]">
                 <tr>
-                  <th className="py-3 px-4">Product</th>
-                  <th className="py-3 px-4 text-right">Sold</th>
-                  <th className="py-3 px-4 text-right">Damaged / Unsold</th>
-                  <th className="py-3 px-4 text-right">Gross Sales</th>
-                  <th className="py-3 px-4 text-right">Expenses</th>
-                  <th className="py-3 px-4 text-right">Est. Profit</th>
+                  <th className="py-3 px-4">{tr('Product')}</th>
+                  <th className="py-3 px-4 text-right">{tr('Sold')}</th>
+                  <th className="py-3 px-4 text-right">{tr('Damaged / Unsold')}</th>
+                  <th className="py-3 px-4 text-right">{tr('Gross Sales')}</th>
+                  <th className="py-3 px-4 text-right">{tr('Expenses')}</th>
+                  <th className="py-3 px-4 text-right">{tr('Est. Profit')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E3ECE5]">
                 {state.sales.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-8 px-4 text-center text-sm text-[#3F5749]">
-                      No wholesale sales recorded yet. Click &ldquo;Record Sale&rdquo; to track revenue, expenses, and profit.
+                      {tr('No wholesale sales recorded yet. Click "Record Sale" to track revenue, expenses, and profit.')}
                     </td>
                   </tr>
                 ) : (
@@ -977,12 +982,12 @@ export function TraderApp({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h1 className="text-xl font-bold text-[#0B1F14]">
-                  Collector Settlement Calculator
+                  {tr('Collector Settlement Calculator')}
                 </h1>
                 <p className="text-sm text-[#3F5749]">
                   {deliveredStatements[0]?.collectorName
-                    ? `Collector: ${deliveredStatements[0].collectorName} · Transparent agreed terms`
-                    : 'Configure agreed commission, purchase, or negotiated terms'}
+                    ? `${tr('Collector:')} ${deliveredStatements[0].collectorName} · ${tr('Transparent agreed terms')}`
+                    : tr('Configure agreed commission, purchase, or negotiated terms')}
                 </p>
               </div>
               <PaymentStatusBadge status={settlement.status} t={t} />
@@ -991,9 +996,9 @@ export function TraderApp({
             <div className="flex flex-wrap gap-2">
               {(
                 [
-                  ['commission', 'Commission-based'],
-                  ['agreed_price', 'Agreed-price buy'],
-                  ['negotiated', 'Negotiated terms'],
+                  ['commission', tr('Commission-based')],
+                  ['agreed_price', tr('Agreed-price buy')],
+                  ['negotiated', tr('Negotiated terms')],
                 ] as [SettlementType, string][]
               ).map(([type, label]) => (
                 <button
@@ -1015,7 +1020,7 @@ export function TraderApp({
               {state.trader.settlementType === 'commission' && (
                 <div>
                   <label className="block text-xs font-semibold text-[#3F5749] mb-1">
-                    Commission (%)
+                    {tr('Commission (%)')}
                   </label>
                   <input
                     type="number"
@@ -1033,7 +1038,7 @@ export function TraderApp({
                 <>
                   <div>
                     <label className="block text-xs font-semibold text-[#3F5749] mb-1">
-                      Confirmed qty (kg)
+                      {tr('Confirmed qty (kg)')}
                     </label>
                     <input
                       type="number"
@@ -1044,7 +1049,7 @@ export function TraderApp({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#3F5749] mb-1">
-                      Agreed price / kg (Rs.)
+                      {tr('Agreed price / kg (Rs.)')}
                     </label>
                     <input
                       type="number"
@@ -1058,7 +1063,7 @@ export function TraderApp({
               {state.trader.settlementType === 'negotiated' && (
                 <div>
                   <label className="block text-xs font-semibold text-[#3F5749] mb-1">
-                    Negotiated deduction (Rs.)
+                    {tr('Negotiated deduction (Rs.)')}
                   </label>
                   <input
                     type="number"
@@ -1070,7 +1075,7 @@ export function TraderApp({
               )}
               <div>
                 <label className="block text-xs font-semibold text-[#3F5749] mb-1">
-                  Expenses / transport (Rs.)
+                  {tr('Expenses / transport (Rs.)')}
                 </label>
                 <input
                   type="number"
@@ -1083,23 +1088,23 @@ export function TraderApp({
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-[#E3ECE5]">
               <div>
-                <p className="text-xs text-[#3F5749]">Gross value</p>
+                <p className="text-xs text-[#3F5749]">{tr('Gross value')}</p>
                 <p className="text-lg font-bold tabular-nums">{formatLKR(settlement.grossValue)}</p>
               </div>
               <div>
-                <p className="text-xs text-[#3F5749]">Deductions + Expenses</p>
+                <p className="text-xs text-[#3F5749]">{tr('Deductions + Expenses')}</p>
                 <p className="text-lg font-bold tabular-nums text-[#3F5749]">
                   -{formatLKR(settlement.commissionAmount + settlement.expensesAmount)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-[#3F5749]">Final payable</p>
+                <p className="text-xs text-[#3F5749]">{tr('Final payable')}</p>
                 <p className="text-lg font-bold tabular-nums text-[#0B1F14]">
                   {formatLKR(settlement.finalPayable)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-[#3F5749]">Remaining balance</p>
+                <p className="text-xs text-[#3F5749]">{tr('Remaining balance')}</p>
                 <p className="text-lg font-bold tabular-nums text-[#0D4A2B]">
                   {formatLKR(settlement.remainingBalance)}
                 </p>
@@ -1112,7 +1117,7 @@ export function TraderApp({
                   htmlFor="trader-pay-collector"
                   className="block text-xs font-semibold text-[#3F5749] mb-1"
                 >
-                  Select collector to pay
+                  {tr('Select collector to pay')}
                 </label>
                 <select
                   id="trader-pay-collector"
@@ -1137,15 +1142,15 @@ export function TraderApp({
                 onClick={() => setPayOpen(true)}
                 className="min-h-[48px] px-5 rounded-xl bg-[#0D4A2B] text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Send Collector Payment
+                {tr('Send Collector Payment')}
               </button>
               {isOffline ? (
                 <span className="text-xs font-medium text-[#8C5200]">
-                  Connect to the internet before recording or verifying payments.
+                  {tr('Connect to the internet before recording or verifying payments.')}
                 </span>
               ) : !targetCollector ? (
                 <span className="text-xs text-[#3F5749]">
-                  Payments unlock once a collector sends you a dispatch list.
+                  {tr('Payments unlock once a collector sends you a dispatch list.')}
                 </span>
               ) : null}
             </div>
@@ -1153,11 +1158,11 @@ export function TraderApp({
 
           <div className="bg-white rounded-2xl border border-[#D2DFD5] overflow-hidden">
             <div className="px-5 py-4 border-b border-[#E3ECE5]">
-              <h2 className="text-base font-bold text-[#0B1F14]">Settlement ledger</h2>
+              <h2 className="text-base font-bold text-[#0B1F14]">{tr('Settlement ledger')}</h2>
             </div>
             <div className="divide-y divide-[#E3ECE5]">
               {state.transactions.filter((tx) => tx.direction === 'trader_to_collector').length === 0 ? (
-                <p className="p-6 text-sm text-[#3F5749]">No collector payments recorded yet.</p>
+                <p className="p-6 text-sm text-[#3F5749]">{tr('No collector payments recorded yet.')}</p>
               ) : (
                 state.transactions
                   .filter((tx) => tx.direction === 'trader_to_collector')
@@ -1169,7 +1174,7 @@ export function TraderApp({
                       <div>
                         <p className="text-sm font-semibold text-[#0B1F14]">
                           {tx.partyName ? `${tx.partyName} · ` : ''}
-                          {tx.reference} · {tx.method.replace('_', ' ')}
+                          {tx.reference} · {tr(tx.method.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase()))}
                         </p>
                         <p className="text-xs text-[#3F5749] tabular-nums">{tx.date}</p>
                       </div>
@@ -1185,7 +1190,7 @@ export function TraderApp({
                             }}
                             className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#FDF1D6] text-[#8C5200] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            Verify now
+                            {tr('Verify now')}
                           </button>
                         )}
                         <span className="font-bold text-[#0B1F14] tabular-nums">
@@ -1206,13 +1211,13 @@ export function TraderApp({
             onSubmit={handlePublishNotice}
             className="lg:col-span-5 bg-white rounded-2xl p-5 border border-[#D2DFD5] space-y-4"
           >
-            <h1 className="text-xl font-bold text-[#0B1F14]">Publish Market Notice</h1>
+            <h1 className="text-xl font-bold text-[#0B1F14]">{tr('Publish Market Notice')}</h1>
             <p className="text-xs text-[#3F5749]">
-              Market: {regularMarket?.name || 'All markets'} · Visible to collectors in this market
+              {tr('Market:')} {regularMarket?.name || tr('All markets')} · {tr('Visible to collectors in this market')}
             </p>
             <div>
               <label htmlFor="trd-not-title" className="block text-sm font-semibold mb-1">
-                Notice title
+                {tr('Notice title')}
               </label>
               <input
                 id="trd-not-title"
@@ -1220,13 +1225,13 @@ export function TraderApp({
                 required
                 value={noticeTitle}
                 onChange={(e) => setNoticeTitle(e.target.value)}
-                placeholder="e.g. Dambulla stall opens 5:30 AM tomorrow"
+                placeholder={tr('e.g. Dambulla stall opens 5:30 AM tomorrow')}
                 className="w-full min-h-[46px] px-3.5 rounded-xl border border-[#BFD0C3] text-sm"
               />
             </div>
             <div>
               <label htmlFor="trd-not-desc" className="block text-sm font-semibold mb-1">
-                Description
+                {tr('Description')}
               </label>
               <textarea
                 id="trd-not-desc"
@@ -1234,13 +1239,13 @@ export function TraderApp({
                 required
                 value={noticeDesc}
                 onChange={(e) => setNoticeDesc(e.target.value)}
-                placeholder="Share gate updates, crate requirements, or schedule changes."
+                placeholder={tr('Share gate updates, crate requirements, or schedule changes.')}
                 className="w-full p-3.5 rounded-xl border border-[#BFD0C3] text-sm"
               />
             </div>
             <div>
               <label htmlFor="trd-not-date" className="block text-sm font-semibold mb-1">
-                Effective date
+                {tr('Effective date')}
               </label>
               <input
                 id="trd-not-date"
@@ -1254,7 +1259,7 @@ export function TraderApp({
               type="submit"
               className="w-full min-h-[48px] rounded-xl bg-[#0D4A2B] text-white text-sm font-semibold cursor-pointer"
             >
-              Publish Notice
+              {tr('Publish Notice')}
             </button>
           </form>
 
@@ -1262,12 +1267,12 @@ export function TraderApp({
             {state.notices.map((n) => (
               <div key={n.id} className="p-5">
                 <p className="text-xs font-medium text-[#3F5749]">
-                  {n.scope.toUpperCase()} · Effective {n.effectiveDate}
+                  {tr(n.scope.toUpperCase())} · {tr('Effective')} {n.effectiveDate}
                 </p>
                 <h2 className="text-base font-bold text-[#0B1F14] mt-1">{n.title}</h2>
                 <p className="text-sm text-[#3F5749] mt-1">{n.description}</p>
                 <p className="text-xs text-[#526A5B] mt-2">
-                  Published {n.publishedDate} by {n.authorName}
+                  {tr('Published')} {n.publishedDate} {tr('by')} {n.authorName}
                 </p>
               </div>
             ))}
@@ -1277,7 +1282,7 @@ export function TraderApp({
 
       {/* Mobile Bottom Nav */}
       <nav
-        aria-label="Trader bottom navigation"
+        aria-label={tr('Trader bottom navigation')}
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#D2DFD5] pb-safe"
       >
         <div className="grid grid-cols-5 h-16">
@@ -1305,11 +1310,11 @@ export function TraderApp({
       <Modal
         open={Boolean(discStmt)}
         onClose={() => setDiscStmt(null)}
-        title={
+        title={tr(
           discMode === 'discrepancy'
             ? 'Report Missing or Damaged Stock'
             : 'Send Damage Review Photos'
-        }
+        )}
         subtitle={discStmt ? `${discStmt.statementCode} · ${discStmt.collectorName}` : undefined}
       >
         <div className="space-y-4">
@@ -1318,9 +1323,9 @@ export function TraderApp({
               htmlFor="trader-damage-note"
               className="block text-xs font-semibold text-[#3F5749] mb-1"
             >
-              {discMode === 'discrepancy'
+              {tr(discMode === 'discrepancy'
                 ? 'Damage or weight note (required)'
-                : 'Damage note (optional)'}
+                : 'Damage note (optional)')}
             </label>
             <textarea
               id="trader-damage-note"
@@ -1330,7 +1335,7 @@ export function TraderApp({
                 setDiscNote(e.target.value);
                 if (discImgError) setDiscImgError('');
               }}
-              placeholder="Describe missing weight or bruised crates clearly..."
+              placeholder={tr('Describe missing weight or bruised crates clearly...')}
               className="w-full p-3.5 rounded-xl border border-[#BFD0C3] text-sm"
             />
           </div>
@@ -1339,10 +1344,10 @@ export function TraderApp({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-bold text-[#0B1F14]">
-                  Review photos (optional)
+                  {tr('Review photos (optional)')}
                 </p>
                 <p className="text-[11px] text-[#3F5749]">
-                  Not compulsory — attach up to {MAX_DAMAGE_IMAGES} photos if items arrived damaged.
+                  {tr(`Not compulsory — attach up to ${MAX_DAMAGE_IMAGES} photos if items arrived damaged.`)}
                 </p>
               </div>
               <span className="text-xs font-semibold text-[#3F5749] tabular-nums">
@@ -1356,7 +1361,7 @@ export function TraderApp({
                   htmlFor="trader-damage-item"
                   className="block text-[11px] font-semibold text-[#3F5749] mb-1"
                 >
-                  Affected item (optional)
+                  {tr('Affected item (optional)')}
                 </label>
                 <select
                   id="trader-damage-item"
@@ -1364,7 +1369,7 @@ export function TraderApp({
                   onChange={(e) => setDiscProductId(e.target.value)}
                   className="w-full min-h-[40px] px-3 rounded-lg bg-white border border-[#BFD0C3] text-xs text-[#0B1F14]"
                 >
-                  <option value="">General / multiple items</option>
+                  <option value="">{tr('General / multiple items')}</option>
                   {discStmt.items.map((it) => (
                     <option key={it.productId} value={it.productId}>
                       {getProductName(it.productId)}
@@ -1384,7 +1389,7 @@ export function TraderApp({
                   >
                     <img
                       src={img.dataUrl}
-                      alt={prodName ? `Damage photo for ${prodName}` : img.name}
+                      alt={prodName ? `${tr('Damage photo for')} ${prodName}` : img.name}
                       className="w-full h-full object-cover"
                     />
                     {prodName && (
@@ -1397,7 +1402,7 @@ export function TraderApp({
                       onClick={() =>
                         setDiscImages((prev) => prev.filter((p) => p.id !== img.id))
                       }
-                      aria-label={`Remove ${img.name}`}
+                      aria-label={`${tr('Remove')} ${img.name}`}
                       className="absolute top-1 right-1 w-6 h-6 rounded-full bg-[#0B1F14]/80 hover:bg-[#A32020] text-white flex items-center justify-center cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1409,7 +1414,7 @@ export function TraderApp({
               {discImages.length < MAX_DAMAGE_IMAGES && (
                 <label className="min-w-[80px] h-20 px-3 rounded-xl border border-dashed border-[#8EA895] bg-white hover:border-[#0D4A2B] text-xs font-semibold text-[#0D4A2B] flex flex-col items-center justify-center gap-1 cursor-pointer">
                   <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{discUploading ? 'Adding…' : 'Add photo'}</span>
+                  <span>{tr(discUploading ? 'Adding…' : 'Add photo')}</span>
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
@@ -1426,7 +1431,7 @@ export function TraderApp({
             </div>
 
             {discImgError && (
-              <p className="text-xs font-medium text-[#A32020]">{discImgError}</p>
+              <p className="text-xs font-medium text-[#A32020]">{tr(discImgError)}</p>
             )}
           </div>
 
@@ -1440,7 +1445,7 @@ export function TraderApp({
                 : 'bg-[#0D4A2B] hover:bg-[#09361F]'
             }`}
           >
-            {discMode === 'discrepancy' ? 'Submit Discrepancy' : 'Send Review Photos'}
+            {tr(discMode === 'discrepancy' ? 'Submit Discrepancy' : 'Send Review Photos')}
           </button>
         </div>
       </Modal>
@@ -1449,8 +1454,8 @@ export function TraderApp({
       <Modal
         open={saleOpen}
         onClose={() => setSaleOpen(false)}
-        title="Record Wholesale Sale"
-        subtitle="Revenue and estimated profit are calculated separately."
+        title={tr('Record Wholesale Sale')}
+        subtitle={tr('Revenue and estimated profit are calculated separately.')}
       >
         <form onSubmit={handleSubmitSale} className="space-y-3.5">
           <select
@@ -1460,62 +1465,62 @@ export function TraderApp({
           >
             {state.products.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.nameEn}
+                {language === 'si' ? p.nameSi : language === 'ta' ? p.nameTa : p.nameEn}
               </option>
             ))}
           </select>
           <div className="grid grid-cols-2 gap-3">
             <input
               type="number"
-              placeholder="Sold kg"
+              placeholder={tr('Sold kg')}
               value={soldKg}
               onChange={(e) => setSoldKg(e.target.value)}
               className="min-h-[46px] px-3 rounded-xl border border-[#BFD0C3] text-sm tabular-nums"
             />
             <input
               type="number"
-              placeholder="Sell price / kg"
+              placeholder={tr('Sell price / kg')}
               value={sellPrice}
               onChange={(e) => setSellPrice(e.target.value)}
               className="min-h-[46px] px-3 rounded-xl border border-[#BFD0C3] text-sm tabular-nums"
             />
             <input
               type="number"
-              placeholder="Purchase cost / kg"
+              placeholder={tr('Purchase cost / kg')}
               value={costPrice}
               onChange={(e) => setCostPrice(e.target.value)}
               className="min-h-[46px] px-3 rounded-xl border border-[#BFD0C3] text-sm tabular-nums"
             />
             <input
               type="number"
-              placeholder="Expenses (Rs.)"
+              placeholder={tr('Expenses (Rs.)')}
               value={saleExpenses}
               onChange={(e) => setSaleExpenses(e.target.value)}
               className="min-h-[46px] px-3 rounded-xl border border-[#BFD0C3] text-sm tabular-nums"
             />
             <input
               type="number"
-              placeholder="Unsold kg"
+              placeholder={tr('Unsold kg')}
               value={unsoldKg}
               onChange={(e) => setUnsoldKg(e.target.value)}
               className="min-h-[46px] px-3 rounded-xl border border-[#BFD0C3] text-sm tabular-nums"
             />
             <input
               type="number"
-              placeholder="Damaged kg"
+              placeholder={tr('Damaged kg')}
               value={damagedKg}
               onChange={(e) => setDamagedKg(e.target.value)}
               className="min-h-[46px] px-3 rounded-xl border border-[#BFD0C3] text-sm tabular-nums"
             />
           </div>
           {saleError && (
-            <p className="text-xs font-medium text-[#A32020]">{saleError}</p>
+            <p className="text-xs font-medium text-[#A32020]">{tr(saleError)}</p>
           )}
           <button
             type="submit"
             className="w-full min-h-[48px] rounded-xl bg-[#0D4A2B] text-white text-sm font-semibold cursor-pointer"
           >
-            Save Sale
+            {tr('Save Sale')}
           </button>
         </form>
       </Modal>
@@ -1523,8 +1528,8 @@ export function TraderApp({
       <RecordPaymentModal
         open={payOpen}
         onClose={() => setPayOpen(false)}
-        title="Send Collector Payment"
-        partyName={targetCollector?.collectorName || 'Collector'}
+        title={tr('Send Collector Payment')}
+        partyName={targetCollector?.collectorName || tr('Collector')}
         maxSuggested={settlement.remainingBalance}
         direction="trader_to_collector"
         isOffline={isOffline}
@@ -1533,7 +1538,7 @@ export function TraderApp({
           if (!targetCollector) {
             return {
               ok: false,
-              error: 'No connected collector found. Wait for a collector dispatch list first.',
+              error: tr('No connected collector found. Wait for a collector dispatch list first.'),
             };
           }
           const res = await onRecordPayment({

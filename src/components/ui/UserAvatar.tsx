@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Camera, Loader2, Trash2 } from 'lucide-react';
 import { isSafeImageDataUrl } from '../../utils/imageValidation';
 import { compressProfilePhotoFile } from '../../utils/imageUpload';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 function getInitials(name: string): string {
   const parts = (name || '')
@@ -71,6 +72,7 @@ export function AvatarPicker({
   compact = false,
   onUpload,
 }: AvatarPickerProps) {
+  const { tr } = useLanguage();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,10 +87,10 @@ export function AvatarPicker({
       const compressed = await compressProfilePhotoFile(file);
       const res = await onUpload(compressed);
       if (!res.ok) {
-        setError(res.error || 'Could not save profile photo.');
+        setError(tr(res.error || 'Could not save profile photo.'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not process that image.');
+      setError(tr(err instanceof Error ? err.message : 'Could not process that image.'));
     } finally {
       setBusy(false);
     }
@@ -100,7 +102,7 @@ export function AvatarPicker({
     try {
       const res = await onUpload(null);
       if (!res.ok) {
-        setError(res.error || 'Could not remove photo.');
+        setError(tr(res.error || 'Could not remove photo.'));
       }
     } finally {
       setBusy(false);
@@ -122,7 +124,7 @@ export function AvatarPicker({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={disabled || busy}
-          aria-label={avatarUrl ? 'Change profile photo' : 'Upload profile photo'}
+          aria-label={tr(avatarUrl ? 'Change profile photo' : 'Upload profile photo')}
           className="relative group rounded-full focus-visible:outline-2 focus-visible:outline-[#0D4A2B] focus-visible:outline-offset-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
         >
           <UserAvatar
@@ -152,24 +154,24 @@ export function AvatarPicker({
               onClick={() => inputRef.current?.click()}
               className="min-h-[34px] px-3 rounded-lg bg-[#E1EEE5] hover:bg-[#CFE2D5] disabled:opacity-60 text-xs font-bold text-[#0D4A2B] cursor-pointer whitespace-nowrap"
             >
-              {busy ? 'Saving…' : avatarUrl ? 'Change photo' : 'Add photo'}
+              {busy ? tr('Saving…') : avatarUrl ? tr('Change photo') : tr('Add photo')}
             </button>
             {avatarUrl && (
               <button
                 type="button"
                 disabled={disabled || busy}
                 onClick={() => void handleRemove()}
-                aria-label="Remove profile photo"
+                aria-label={tr('Remove profile photo')}
                 className="min-h-[34px] px-2.5 rounded-lg border border-[#D2DFD5] bg-white hover:bg-[#FDE8E8] hover:border-[#F5C2C2] hover:text-[#A32020] disabled:opacity-60 text-xs font-semibold text-[#3F5749] inline-flex items-center gap-1 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Remove</span>
+                <span>{tr('Remove')}</span>
               </button>
             )}
           </div>
           {!compact && (
             <p className="text-[11px] text-[#576D5F]">
-              JPG, PNG or WebP · automatically cropped &amp; resized
+              {tr('JPG, PNG or WebP · automatically cropped & resized')}
             </p>
           )}
         </div>
